@@ -26,9 +26,10 @@ import Table from '@src/components/ui/blog/Table.astro';
 import AutomationFlow from "../../assets/blog/n8n-automation/automation-flow.png"
 import Part1 from "../../assets/blog/n8n-automation/part-1-workflow.png"
 import Part2 from "../../assets/blog/n8n-automation/part-2-workflow.png"
+import Part3 from "../../assets/blog/n8n-automation/part-3-workflow.png"
 
 
-<Paragraph>Every day, Tableau Public features a new <Highlight>Viz of the Day</Highlight> (VOTD), showcasing creative and insightful data visualizations from the Tableau community.</Paragraph>
+<Paragraph>Every weekday, Tableau Public features a new <Highlight>Viz of the Day</Highlight> (VOTD), showcasing creative and insightful data visualizations from the Tableau community.</Paragraph>
 
 <H1>Ideation</H1>
 
@@ -41,12 +42,12 @@ import Part2 from "../../assets/blog/n8n-automation/part-2-workflow.png"
 <Paragraph>There are a couple of ways we can build this automation.</Paragraph>
 
 <BulletList items={[
-  "**Using a script**: We can write a script in **Python**, **JavaScript**, or any other programming language to fetch the latest Viz of the Day, generate its summary, and publish it on LinkedIn. We can then schedule the script to run automatically",
+  "**Using a script**: We can write a script in Python, JavaScript, or any other programming language to fetch the latest Viz of the Day, generate its summary, and publish it on LinkedIn. We can then schedule the script to run automatically",
   "**Using an automation platform**: We can use a tool like **n8n** to automate the entire process by connecting different services and defining each step of the workflow visually"
 ]}
 />
 
-<Paragraph>For this project, let's build it using n8n.</Paragraph>
+<Paragraph>For this project, let's build it using <Highlight>n8n</Highlight>.</Paragraph>
 
 <Paragraph>Why? Because it provides a visual, node-based approach to workflow automation, making it easier to understand, design, and manage the entire process. Its low-code approach also allows us to build automation without writing code for every step, making it accessible to non-technical users as well.</Paragraph>
 
@@ -56,7 +57,7 @@ Before we begin, let's assume you already have n8n running locally either via np
 
 <H1>From Idea to Implementation</H1>
 
-<H2>Brainstorm Data</H2>
+<H2>Brainstorming the Data</H2>
 
 <Paragraph>Let's first brainstorm the data we'll need. For this automation, we'll use two tables.</Paragraph>
 
@@ -68,19 +69,18 @@ Before we begin, let's assume you already have n8n running locally either via np
 <SchemaTable table="viz_of_the_day" />
 
 <BulletList items={[
-    "**summary_posting**: Stores AI-generated summaries and the time of summary generation to track which visualizations have already been processed and published"
+    "**summary_posting**: Stores AI-generated summaries and the **curated_at** date to track which visualizations have already been processed and published"
 ]}
 />
 <SchemaTable table="summary_posting" />
 
-<H1>Web scraping vs. Tableau Public API</H1>
+<H1>Tableau Public API</H1>
 
-<Paragraph>To fetch the data we need from Tableau Public, we'll use a collection of <Link url='https://github.com/wjsutton/tableau_public_api' linkText='unofficial APIs'/> I found a useful GitHub repository that documents many Tableau related APIs, along with example requests, response structures, and usage details.</Paragraph>
-
+<Paragraph>To fetch the data we need from Tableau Public, we'll use a collection of <Highlight>unofficial</Highlight> API. I found a useful <Link url='https://github.com/wjsutton/tableau_public_api' linkText='GitHub repository'/> that documents many Tableau related APIs, along with example requests, response structures, and usage details.</Paragraph>
 
 <H1>Step 1: Fetching and Preparing VOTD Data</H1>
 
-<Paragraph>Once the data tables are brainstormed, the next step is to build the main workflow.</Paragraph>
+<Paragraph>Once the tables are brainstormed, the next step is to build the main workflow.</Paragraph>
 
 <Figure src={Part1}/>
 
@@ -88,9 +88,7 @@ Before we begin, let's assume you already have n8n running locally either via np
 
 <Highlight>1. HTTP Request – Get VOTD Request</Highlight>
 
-<Paragraph>The workflow begins by retrieving the latest Tableau Viz of the Day information.</Paragraph>
-
-<Paragraph>An <Highlight>HTTP Request</Highlight> node is used to call Tableau Public's VOTD API and fetch the available visualization records.</Paragraph>
+<Paragraph>An <Highlight>HTTP Request</Highlight> node is used to call Tableau Public's VOTD API and fetch the latest record.</Paragraph>
 
 <CodeSnippet
   lang="http"
@@ -99,7 +97,7 @@ Before we begin, let's assume you already have n8n running locally either via np
 # Set limit=1 to return only the latest Viz of the Day`}
 />
 
-<Paragraph>After executing the HTTP Request node, we get the following response.</Paragraph>
+<Paragraph>We get the following response from this node.</Paragraph>
 
 <CodeSnippet lang="json">
 ```json
@@ -209,23 +207,17 @@ Before we begin, let's assume you already have n8n running locally either via np
 
 <Paragraph>I've also added an additional field called <Highlight>`descriptive_curated_at`</Highlight>, which we'll later use in our AI-generated LinkedIn summary.</Paragraph>
 
-<Paragraph>At this stage, the workflow has successfully retrieved the VOTD data, separated individual records, and organized the required fields.</Paragraph>
-
 <H1>Step 2: Storing VOTD Records and Tracking Engagement</H1>
 
 <Paragraph>Once the VOTD data has been prepared, the next step is to maintain its records in the <Highlight>viz_of_the_day</Highlight> table.</Paragraph>
 
 <Figure src={Part2}/>
 
-<Paragraph>The workflow then proceeds to maintain VOTD records and their engagement statistics by checking whether a visualization's curated date already exists or not.</Paragraph>
-
 <Paragraph>Let's break it down one by one.</Paragraph>
 
 <Highlight>4. Get row(s) – Checking Existing Record</Highlight>
 
-<Paragraph>The Data table (Get rows) node retrieves records from the <Highlight>viz_of_the_day</Highlight> table using the <Highlight>curated_at</Highlight> field.</Paragraph>
-
-<Paragraph>The node uses the current VOTD's <Highlight>curated_at</Highlight> value as a filter to find whether a record for that date already exists in the table or not.</Paragraph>
+<Paragraph>The Data table [Get row(s)] node retrieves records from the <Highlight>viz_of_the_day</Highlight> table using the <Highlight>curated_at</Highlight> field to identity if the given record is exist or not.</Paragraph>
 
 <Panel type='info'>
 Enable <Highlight>Always Output Data</Highlight> in the Settings tab to ensure the workflow continues even when no matching record is found.
@@ -235,13 +227,11 @@ Enable <Highlight>Always Output Data</Highlight> in the Settings tab to ensure t
 
 <Paragraph>THe <Highlight>Summarize</Highlight> node will count the number of <Highlight>id</Highlight> values returned by the previous step.</Paragraph>
 
-<Paragraph>The purpose is to determine if VOTD records already exist.</Paragraph>
-
 <Paragraph>For example</Paragraph>
 
 <BulletList items={[
     "If the count is 1, a matching record exists",
-    "If the count is 0, no matching record was found (this is only possible if **Always Output Data** is enabled in the previous node). "
+    "If the count is 0, no matching record was found (this is only possible if **Always Output Data** is enabled in the previous node)"
 ]}
 />
 
@@ -249,21 +239,45 @@ Enable <Highlight>Always Output Data</Highlight> in the Settings tab to ensure t
 
 <Paragraph>Now comes the conditional part of the workflow.</Paragraph>
 
-<Paragraph>The <Highlight>If</Highlight> node checks whether the <Highlight>id</Highlight> count is greater than zero (id > 0).</Paragraph>
+<Paragraph>The <Highlight>If</Highlight> node checks whether the <Highlight>id</Highlight> count is greater than zero (`id > 0`).</Paragraph>
 
-<Paragraph>Based on this condition, the workflow follows one of two paths</Paragraph>
+<Paragraph>Based on this condition, the workflow follows one of two paths.</Paragraph>
 
 <BulletList items={[
-    "**True (id > 0)**: A record already exists in the Data Table, so its stats need to be updated",
+    "**True (id > 0)**: A record already exists in the table, so its stats need to be updated",
     "**False (id = 0)**: No existing record was found, so a new VOTD record needs to be inserted"
 ]}
 />
 
-<Paragraph>This conditional check ensures that existing records are updated instead of creating duplicate entries.</Paragraph>
-
 <Highlight>6a. Insert row(s)</Highlight>
 
-<Paragraph>When no matching record exists, the Data table (Insert rows) node creates a new entry in the `viz_of_the_day` table.</Paragraph>
+<Paragraph>When no matching record exists, the Data table [Insert row(s)] node creates a new entry in the <Highlight>viz_of_the_day</Highlight> table.</Paragraph>
+
+<Paragraph>The following columns will be populated with the corresponding values.</Paragraph>
+
+<CodeSnippet
+  lang="bash"
+  code={`[
+    author_profile,
+    author_name,
+    workbook_repo_url,
+    viz_url,
+    initial_view_count,
+    last_view_count,
+    initial_favorites_count,
+    last_favorites_count,
+    initial_reactions_sad,
+    last_reactions_sad,
+    initial_reactions_insightful,
+    last_reactions_insightful,
+    initial_reactions_nominate,
+    last_reactions_nominate,
+    initial_reactions_love,
+    last_reactions_love,
+    thumbnail_url,
+    curated_at
+  ]`}
+/>
 
 <Highlight>6b. Update row(s) – Tracking Engagement Over Time</Highlight>
 
@@ -271,17 +285,15 @@ Enable <Highlight>Always Output Data</Highlight> in the Settings tab to ensure t
 
 <Paragraph>To support future analysis, the table contains separate columns for initial and latest engagement values. Initial values are preserved, while the latest values are refreshed whenever the scheduled workflow runs and retrieves updated statistics.</Paragraph>
 
-<Paragraph>For example, columns such as initial_view_count and initial_reactions_love retain the engagement figures recorded when the VOTD was first added. Meanwhile, last_view_count and last_reactions_love are updated with the latest available values.</Paragraph>
+<Paragraph>For example, columns such as <Highlight>initial_view_count</Highlight> and <Highlight>initial_reactions_love</Highlight> retain the engagement figures recorded when the VOTD was first added. Meanwhile, <Highlight>last_view_count</Highlight> and <Highlight>last_reactions_love</Highlight> are updated with the latest available values.</Paragraph>
 
-<Paragraph>The Data table node (Update rows) is configured to update only the designated latest-value columns, leaving the remaining fields unchanged.</Paragraph>
-
-<Paragraph>This allows the historical data to capture how engagement evolves over time</Paragraph>
+<Paragraph>This allows the historical data to capture how engagement evolves over time.</Paragraph>
 
 <H1>Part 3: Generating a Summary with AI</H1>
 
-<Paragraph>Before sending data to the AI Agent, we need to make sure we haven't already generated a summary for the same Viz of the Day.</Paragraph>
+<Figure src={Part3}/>
 
-<Paragraph>For this, we'll use a Data table (Get rows) node. It checks the summary_posting table using the <Highlight>curated_at</Highlight> field to determine whether a summary for the current Viz already exists or not.</Paragraph>
+<Paragraph>Before sending the data to the AI Agent, we check the <Highlight>summary_posting</Highlight> table using the <Highlight>curated_at</Highlight> field to verify whether a summary for the current Viz already exists or not.</Paragraph>
 
 <Paragraph>We'll use this check to control the workflow.</Paragraph>
 
@@ -291,32 +303,30 @@ Enable <Highlight>Always Output Data</Highlight> in the Settings tab to ensure t
 ]}
 />
 
-<Paragraph>This check prevents duplicate summaries and ensures that we only generate content for new Vizzes of the Day.</Paragraph>
-
 <H2>Equipping the AI Agent with Model and Tools</H2>
 
 <Paragraph>Now let's look at how we can help our AI Agent understand each visualization.</Paragraph>
 
 <H3>AI Model</H3>
 
-<Paragraph>For the AI model, I'm using Ollama with, which allows us to run language models locally. I used <Highlight>glm-5.3</Highlight> as a language model. I've connected an Ollama Chat Model to the AI Agent, which will handle the summary generation using the information retrieved through the tools.</Paragraph>
+<Paragraph>For the AI model, I'm using Ollama with, which allows us to run language models locally. I used <Highlight>glm-5.3</Highlight> as a language model.</Paragraph>
+
+<Paragraph>I've connected an Ollama Chat Model to the AI Agent, which will handle the summary generation using the information retrieved through the tools.</Paragraph>
 
 <H3>AI Agent Tools</H3>
 
 <Paragraph>We want the agent to understand what the visualization is about, explore its underlying data, and gather relevant information about its author.</Paragraph>
 
-<Paragraph>For this, we'll connect several HTTP Request tools to our AI Agent. These tools allow the agent to retrieve additional information from Tableau Public whenever needed.</Paragraph>
+<Paragraph>For this, we'll connect several HTTP request tools to our AI Agent. These tools allow the agent to retrieve additional information from Tableau Public whenever needed.</Paragraph>
 
-<BulletList items= {[
-  "**get-workbook-views**: This tool retrieves workbook metadata, including available worksheets, dashboards, and stories."
-]}/>
-
-<CodeSnippet
-  lang="http"
-  showLineNumbers={false}
-  code={`https://public.tableau.com/profile/api/workbook/{workbook_repo_url}`}
+<Table
+  headers={['Tool', 'URL', 'Description']}
+  rows={[
+    ['get_workbook_views', '[Workbook Contents](https://github.com/wjsutton/tableau_public_api#books-workbook-contents)', 'Retrieves workbook metadata'],
+    ['get_workbook_data', '{{ viz_url }}.csv?:showVizHome=no&:display_count=n', 'Retrieves the workbook’s data in CSV format using the viz_url and query parameters'],
+    ['get_thumbnail_url', '{{ thumbnail_url }}', 'Retrieves the Viz thumbnail image'],
+    ['get_workbook_details', '[Workbook Details](https://github.com/wjsutton/tableau_public_api#books-workbook-details)', 'Retrieves hashtags from the workbook description'],
+  ]}
 />
- <Paragraph>The response contains information about available views. Our agent can use this information to identify a relevant worksheet and retrieve its underlying data.</Paragraph>
 
-
-
+<Paragraph>With these tools connected, our AI Agent can access workbook metadata, worksheet data and the visualization thumbnail. We'll use this information to generate a more informative and context-aware summary.</Paragraph>
