@@ -5,6 +5,8 @@
  * - name: column name (rendered as-is, monospace)
  * - type: data type shown in the pill (INT, String, Number, DATETIME…)
  * - comment: optional note rendered inline, right after the column name
+ *            (supports [label](https://url) links)
+ * - url: optional link on the field name itself
  * - ellipsis: renders a "…" placeholder row (use it to hide columns)
  *
  * Usage:
@@ -19,6 +21,8 @@ export interface SchemaColumn {
   ellipsis?: boolean;
   /** Tint the row (accent wash + accent borders) to call the field out. */
   highlight?: boolean;
+  /** Optional URL — turns the field name into a link. */
+  url?: string;
 }
 
 export const tableSchemas = {
@@ -31,7 +35,7 @@ export const tableSchemas = {
       name: 'engagement metrics',
       type: 'Number',
       comment:
-        '# The count from when the viz was first tracked and the count from the latest check — so engagement growth can be compared.',
+        '# To keep reactions count',
     },
     {
       name: 'curated_at',

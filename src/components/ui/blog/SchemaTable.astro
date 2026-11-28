@@ -48,6 +48,16 @@ const gridClass = {
   4: 'sm:grid-cols-2 xl:grid-cols-4',
 }[groupsOfRows.length] ?? '';
 
+/** Split a comment into text + [label](url) segments. */
+const commentParts = (text: string) =>
+  text
+    .split(/(\[[^\]]+\]\([^)\s]+\))/g)
+    .filter((part) => part.length > 0)
+    .map((part) => {
+      const match = part.match(/^\[([^\]]+)\]\(([^)\s]+)\)$/);
+      return match ? { text: match[1], href: match[2] } : { text: part };
+    });
+
 // theme accents (mirrors --color-vegas-gold / --color-orange-yellow-crayola)
 const ACCENT = 'hsl(192, 85%, 57%)';
 const ACCENT_BG = 'hsla(192, 85%, 47%, 0.12)';
@@ -97,7 +107,18 @@ const ACCENT_LINE = 'hsla(192, 85%, 47%, 0.35)';
                   ]}
                 >
                   <td class="w-[1%] whitespace-nowrap py-[7px] pl-3 pr-2.5 align-baseline md:pl-3.5">
-                    <span class="font-mono text-[11.5px] font-medium text-white-2">{col.name}</span>
+                    {col.url ? (
+                      <a
+                        href={col.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="font-mono text-[11.5px] font-medium text-orange-yellow-crayola underline decoration-1 underline-offset-4 hover:decoration-2"
+                      >
+                        {col.name}
+                      </a>
+                    ) : (
+                      <span class="font-mono text-[11.5px] font-medium text-white-2">{col.name}</span>
+                    )}
                   </td>
                   {showTypes && (
                     <td class="whitespace-nowrap py-[7px] pr-2.5 align-baseline">
@@ -111,7 +132,21 @@ const ACCENT_LINE = 'hsla(192, 85%, 47%, 0.35)';
                   )}
                   {col.comment && (
                     <td class="py-[7px] pr-3 align-baseline text-[10.5px] font-light leading-[1.55] text-light-gray-70/70 md:pr-3.5">
-                      {col.comment}
+                      {commentParts(col.comment).map((part) =>
+                        part.href ? (
+                          <a
+                            href={part.href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="underline decoration-1 underline-offset-2 hover:decoration-2"
+                            style={`color:${ACCENT}`}
+                          >
+                            {part.text}
+                          </a>
+                        ) : (
+                          part.text
+                        ),
+                      )}
                     </td>
                   )}
                   <td class="w-full py-[7px]" aria-hidden="true" />
