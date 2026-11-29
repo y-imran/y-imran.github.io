@@ -2,9 +2,9 @@
 slug: automated-workflow-with-n8n
 title: Building an Automated Content Workflow with n8n
 category: tableau
-pubDate: 2026-11-26
-excerpt: What if a daily creative discovery could become an automated content workflow? Explore how I turned Tableau’s Viz of the Day into an automated publishing process.
-readTimeMins: 8
+pubDate: 2026-11-29
+excerpt: Explore how Tableau's Viz of the Day can be transformed into an automated content publishing workflow.
+readTimeMins: 10
 banner: "../../assets/blog/n8n-automation/thumbnail.png"
 ---
 
@@ -22,12 +22,17 @@ import Panel from '@src/components/ui/blog/Panel.astro';
 import SchemaTable from '@components/ui/blog/SchemaTable.astro';
 import CodeSnippet from '@src/components/ui/blog/CodeSnippet.astro';
 import Table from '@src/components/ui/blog/Table.astro';
+import DownloadGrid from '@components/ui/blog/DownloadGrid.astro';
+import { staticDownloads } from '@src/utils/file-downloads.ts';
+
+export const prompts = staticDownloads('downloads', { extensions: ['.md'] });
 
 import AutomationFlow from "../../assets/blog/n8n-automation/automation-flow.png"
 import Part1 from "../../assets/blog/n8n-automation/part-1-workflow.png"
 import Part2 from "../../assets/blog/n8n-automation/part-2-workflow.png"
 import Part3 from "../../assets/blog/n8n-automation/part-3-workflow.png"
-
+import Part4 from "../../assets/blog/n8n-automation/part-4-workflow.png"
+import CompleteWorkflow from "../../assets/blog/n8n-automation/complete-workflow.png"
 
 <Paragraph>Every weekday, Tableau Public features a new <Highlight>Viz of the Day</Highlight> (VOTD), showcasing creative and insightful data visualizations from the Tableau community.</Paragraph>
 
@@ -135,9 +140,9 @@ Before we begin, let's assume you already have n8n running locally either via np
 ```
 </CodeSnippet>
 
-<Paragraph>One of the most important fields for our workflow is <Highlight>curatedAt</Highlight>. It tells us when a Viz of the Day was curated by Tableau Public. We'll use this field to identify new Vizzes and track changes over time.</Paragraph>
+<Paragraph>One of the most important fields for our workflow is <Highlight>curatedAt</Highlight>. It tells us when a Viz of the Day was curated by Tableau Public. We'll use this field to identify new vizzes and track changes over time.</Paragraph>
 
-<Paragraph>Another important part of the response is the engagement metrics. We have fields such as <Highlight>viewCount</Highlight>, <Highlight>numberOfFavorites</Highlight>, and <Highlight>reactionCounts</Highlight>, which provide information about how the community is engaging with a Viz.</Paragraph>
+<Paragraph>Another important part of the response is the engagement metrics. We have fields such as <Highlight>viewCount</Highlight>, <Highlight>numberOfFavorites</Highlight>, and <Highlight>reactionCounts</Highlight>, which provide information about how the community is engaging with a viz.</Paragraph>
 
 <Highlight>2. Split Out – Separating Array Items</Highlight>
 
@@ -205,11 +210,11 @@ Before we begin, let's assume you already have n8n running locally either via np
 ```
 </CodeSnippet>
 
-<Paragraph>I've also added an additional field called <Highlight>`descriptive_curated_at`</Highlight>, which we'll later use in our AI-generated LinkedIn summary.</Paragraph>
+<Paragraph>I've also added an additional field called <Highlight>descriptive_curated_at</Highlight>, which we'll later use in our AI-generated LinkedIn summary.</Paragraph>
 
-<H1>Step 2: Storing VOTD Records and Tracking Engagement</H1>
+<H1>Step 2: Storing VOTD Record and Tracking Engagement</H1>
 
-<Paragraph>Once the VOTD data has been prepared, the next step is to maintain its records in the <Highlight>viz_of_the_day</Highlight> table.</Paragraph>
+<Paragraph>Once the VOTD data has been prepared, the next step is to maintain its record in the <Highlight>viz_of_the_day</Highlight> table.</Paragraph>
 
 <Figure src={Part2}/>
 
@@ -217,15 +222,15 @@ Before we begin, let's assume you already have n8n running locally either via np
 
 <Highlight>4. Get row(s) – Checking Existing Record</Highlight>
 
-<Paragraph>The Data table [Get row(s)] node retrieves records from the <Highlight>viz_of_the_day</Highlight> table using the <Highlight>curated_at</Highlight> field to identity if the given record is exist or not.</Paragraph>
+<Paragraph>The Data table [Get row(s)] node retrieves record from the <Highlight>viz_of_the_day</Highlight> table using the <Highlight>curated_at</Highlight> field to identity if the given record is exist or not.</Paragraph>
 
 <Panel type='info'>
 Enable <Highlight>Always Output Data</Highlight> in the Settings tab to ensure the workflow continues even when no matching record is found.
 </Panel>
 
-<Highlight>5. Summarize – Counting Existing VOTD Records</Highlight>
+<Highlight>5. Summarize – Counting Existing VOTD Record</Highlight>
 
-<Paragraph>THe <Highlight>Summarize</Highlight> node will count the number of <Highlight>id</Highlight> values returned by the previous step.</Paragraph>
+<Paragraph>The <Highlight>Summarize</Highlight> node will count the number of <Highlight>id</Highlight> values returned by the previous step.</Paragraph>
 
 <Paragraph>For example</Paragraph>
 
@@ -289,11 +294,11 @@ Enable <Highlight>Always Output Data</Highlight> in the Settings tab to ensure t
 
 <Paragraph>This allows the historical data to capture how engagement evolves over time.</Paragraph>
 
-<H1>Part 3: Generating a Summary with AI</H1>
+<H1>Step 3: Generating a Summary with AI</H1>
 
 <Figure src={Part3}/>
 
-<Paragraph>Before sending the data to the AI Agent, we check the <Highlight>summary_posting</Highlight> table using the <Highlight>curated_at</Highlight> field to verify whether a summary for the current Viz already exists or not.</Paragraph>
+<Paragraph>Before sending the data to the AI Agent, we check the <Highlight>summary_posting</Highlight> table using the <Highlight>curated_at</Highlight> field to verify whether a summary for the current VOTD already exists or not.</Paragraph>
 
 <Paragraph>We'll use this check to control the workflow.</Paragraph>
 
@@ -309,7 +314,7 @@ Enable <Highlight>Always Output Data</Highlight> in the Settings tab to ensure t
 
 <H3>AI Model</H3>
 
-<Paragraph>For the AI model, I'm using Ollama with, which allows us to run language models locally. I used <Highlight>glm-5.3</Highlight> as a language model.</Paragraph>
+<Paragraph>For the AI model,<Highlight> GLM 5.3</Highlight> is used as the LLM through Ollama Cloud.</Paragraph>
 
 <Paragraph>I've connected an Ollama Chat Model to the AI Agent, which will handle the summary generation using the information retrieved through the tools.</Paragraph>
 
@@ -324,9 +329,62 @@ Enable <Highlight>Always Output Data</Highlight> in the Settings tab to ensure t
   rows={[
     ['get_workbook_views', '[Workbook Contents](https://github.com/wjsutton/tableau_public_api#books-workbook-contents)', 'Retrieves workbook metadata'],
     ['get_workbook_data', '{{ viz_url }}.csv?:showVizHome=no&:display_count=n', 'Retrieves the workbook’s data in CSV format using the viz_url and query parameters'],
-    ['get_thumbnail_url', '{{ thumbnail_url }}', 'Retrieves the Viz thumbnail image'],
+    ['get_thumbnail_url', '{{ thumbnail_url }}', 'Retrieves the viz thumbnail image'],
     ['get_workbook_details', '[Workbook Details](https://github.com/wjsutton/tableau_public_api#books-workbook-details)', 'Retrieves hashtags from the workbook description'],
   ]}
 />
 
 <Paragraph>With these tools connected, our AI Agent can access workbook metadata, worksheet data and the visualization thumbnail. We'll use this information to generate a more informative and context-aware summary.</Paragraph>
+
+<H2>Download the Prompt</H2>
+
+<Paragraph>The AI Agent uses two prompts to generate relevant and consistent summaries. The <Highlight>System Prompt</Highlight> defines the agent’s role and behavior, while the <Highlight>User Prompt</Highlight> provides the task-specific instructions and context. Both are included below.</Paragraph>
+
+<DownloadGrid heading="AI Agent prompts" items={prompts} />
+
+<H1>Step 4: Publishing the Summary on LinkedIn</H1>
+
+<Paragraph>Now that our AI Agent has generated the VOTD summary, it's time to prepare the content and publish it on LinkedIn.</Paragraph>
+
+<Figure src={Part4}/>
+
+<Paragraph>For this final stage, we'll use two nodes.</Paragraph>
+
+<Highlight>HTTP Request</Highlight>
+
+<Paragraph>This node retrieves the Viz of the Day thumbnail using <Highlight>thumbnail_url</Highlight>.</Paragraph>
+
+<Paragraph>We'll configure the HTTP Request node to download the image and return it as binary data.</Paragraph>
+
+<Paragraph><Highlight>Why binary data?</Highlight> Because the LinkedIn node needs the actual image file as an attachment to upload it with the post. Passing only the image URL isn't the same as providing the image file itself. Binary data makes the downloaded image available to the LinkedIn node for uploading.</Paragraph>
+
+<Highlight>Create a Post (LinkedIn)</Highlight>
+
+<Paragraph>Finally, this node publishes the generated summary on LinkedIn. We pass the formatted summary as the post's text and attach the thumbnail image in media that retrieved in the previous step.</Paragraph>
+
+<H1>Deployment to PikaPods</H1>
+
+<Paragraph>The image below shows the complete n8n workflow.</Paragraph>
+
+<Figure src={CompleteWorkflow}/>
+
+<Paragraph>I tested the workflow locally by writing the generated summaries to a text file and verifying the output. This allowed me to review and verify the output before enabling automated publishing.</Paragraph>
+
+<Paragraph>Once everything was working as expected, I deployed my n8n instance on <Link url='https://www.pikapods.com/' linkText='PikaPods'/>.</Paragraph>
+
+<H1>Scheduling the Workflow</H1>
+
+<Paragraph>During local development and testing, I used the <Highlight>Manual Trigger</Highlight> node to execute the workflow whenever needed.</Paragraph>
+
+<Paragraph>After deploying n8n on PikaPods, the Manual Trigger was replaced with a <Highlight>Schedule Trigger</Highlight> node, configured to run every 10 minutes.</Paragraph>
+
+<Paragraph><Highlight>Why every 10 minutes?</Highlight> The goal is to keep the time gap between Tableau publishing a new Viz of the Day and my LinkedIn post as short as possible. By checking every 10 minutes, the workflow can detect a new VOTD and process it without waiting too long.</Paragraph> 
+
+<Paragraph>The interval is configurable, so we can adjust it based on how frequently we want the workflow to check for a new viz.</Paragraph>
+
+<Paragraph>And that's it! Our automation can now fetch the latest Viz of the Day, generate an AI-powered summary, retrieve its thumbnail, and publish everything directly to LinkedIn.</Paragraph>
+
+
+
+
+
