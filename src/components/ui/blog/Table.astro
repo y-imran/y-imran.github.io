@@ -8,12 +8,10 @@ interface Props {
 const { headers = [], rows = [] } = Astro.props;
 
 /**
- * Fixed column layout: a narrow first column (names never wrap), then two
- * even columns for URL + description so the table stays tidy at any length.
+ * Column 1 (names) and column 2 (URLs) never wrap; the description column
+ * takes the remaining space. The table gets `min-w` so it scrolls, rather
+ * than overlapping, on narrow screens.
  */
-const WIDTHS = ['sm:w-[22%]', 'sm:w-[40%]', 'sm:w-[38%]'];
-const colClass = (i: number) =>
-  WIDTHS[i] ?? 'sm:w-[33.33%]';
 const nowrap = (i: number) => i < 2;
 
 /** Split a cell/header into plain text and [label](url) link segments. */
@@ -29,7 +27,7 @@ const parts = (text: string) =>
 
 <div class="table-wrap w-full my-[20px] overflow-x-auto">
   <table
-    class="w-full sm:min-w-[880px] sm:table-fixed border-collapse text-light-gray text-xs sm:text-[13px] font-light leading-[1.6] rounded-[12px] overflow-hidden border border-jet"
+    class="w-full min-w-[820px] border-collapse text-light-gray text-xs sm:text-[13px] font-light leading-[1.6] rounded-[12px] overflow-hidden border border-jet"
   >
     {headers.length > 0 && (
       <thead>
@@ -37,9 +35,7 @@ const parts = (text: string) =>
           {headers.map((header, hIndex) => (
             <th
               class:list={[
-                colClass(hIndex),
-                nowrap(hIndex) ? 'sm:whitespace-nowrap' : '',
-                'wrap-break',
+                'whitespace-nowrap',
                 'text-left font-semibold text-vegas-gold px-2 md:px-4 py-2.5 md:py-3 border-b border-jet align-bottom',
               ]}
             >
@@ -63,10 +59,8 @@ const parts = (text: string) =>
           {row.map((cell, cellIndex) => (
             <td
               class:list={[
-                colClass(cellIndex),
-                nowrap(cellIndex) ? 'sm:whitespace-nowrap' : '',
-                'wrap-break',
-                'py-2.5 md:py-3 align-top border-b border-jet px-2 md:px-4',
+                nowrap(cellIndex) ? 'whitespace-nowrap' : '',
+                'wrap-break py-2.5 md:py-3 align-top border-b border-jet px-2 md:px-4',
                 cellIndex === 0 ? 'text-white-2 font-normal' : '',
               ]}
             >
