@@ -3,13 +3,16 @@
  * Bare "embed" version of Global Population Analytics — no site chrome
  * (no Topbar / Footer / navigation). Built for embedding inside a Tableau
  * Public dashboard via a Web Page object.
+ *
+ * Layout: fixed desktop composition (heading → continent filter → globe
+ * beside scrollable table) that does NOT depend on Tailau lg: breakpoints,
+ * because the Tableau Web Page frame is usually narrower than 1024px.
  */
 import '@src/styles/main.css';
 import Head from '@components/ui/common/Head.astro';
 import MultiplierGlobe from '@components/dashboard/GlobalPopulationAnalytics/MultiplierGlobe.astro';
 import MultiplierTable from '@components/dashboard/GlobalPopulationAnalytics/MultiplierTable.astro';
 import ContinentFilter from '@components/dashboard/GlobalPopulationAnalytics/ContinentFilter.astro';
-
 import populationJson from '@data/population-growth.json';
 
 const population: Record<string, { 'Country Name'?: string; Multiplied?: number | null }> =
@@ -30,21 +33,19 @@ const entries = Object.entries(population)
     />
     <meta name="robots" content="noindex" />
   </head>
-  <body class="h-dvh overflow-hidden flex flex-col bg-smoky-black text-light-gray">
-    <section class="px-4 py-3 md:px-6 shrink-0">
-      <div class="lg:mx-auto lg:max-w-2xl">
-        <h1 class="text-base md:text-lg font-semibold text-white-2 lg:text-xl">
-          How many times over has each country's population grown since 1960?
-        </h1>
-      </div>
+  <body class="h-dvh flex flex-col bg-smoky-black text-light-gray">
+    <section class="w-[88%] mx-auto px-1 pt-3 pb-2 shrink-0">
+      <h1 class="text-base md:text-lg font-semibold text-white-2">
+        How many times over has each country's population grown since 1960?
+      </h1>
     </section>
 
-    <section class="shrink-0 lg:mx-auto lg:w-[80%] lg:max-w-[1180px]">
+    <section class="w-[88%] mx-auto shrink-0">
       <ContinentFilter />
     </section>
 
-    <main class="flex-1 min-h-0 flex flex-col lg:flex-row lg:w-[60%] lg:mx-auto">
-      <section class="h-[40vh] shrink-0 lg:h-[58vh] lg:min-h-[380px] lg:w-[55%]">
+    <main class="flex-1 min-h-0 flex flex-row w-[88%] mx-auto pt-1">
+      <section class="shrink-0 w-[44%]">
         <MultiplierGlobe population={population} />
       </section>
       <section class="flex-1 min-h-0 flex flex-col justify-center">
