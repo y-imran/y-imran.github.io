@@ -10,21 +10,10 @@ import MultiplierGlobe from '@components/dashboard/GlobalPopulationAnalytics/Mul
 import MultiplierTable from '@components/dashboard/GlobalPopulationAnalytics/MultiplierTable.astro';
 import ContinentFilter from '@components/dashboard/GlobalPopulationAnalytics/ContinentFilter.astro';
 
-const POPULATION_URL =
-  'https://raw.githubusercontent.com/y-imran/Dashboarding/refs/heads/main/makeover_monday/2026/W39/api/population-growth.json';
+import populationJson from '@data/population-growth.json';
 
-let population: Record<string, { 'Country Name'?: string; Multiplied?: number | null }> = {};
-
-try {
-  const res = await fetch(POPULATION_URL);
-  if (res.ok) {
-    population = await res.json();
-  } else {
-    console.warn(`Population data request failed: ${res.status}`);
-  }
-} catch (error) {
-  console.warn('Failed to load population data', error);
-}
+const population: Record<string, { 'Country Name'?: string; Multiplied?: number | null }> =
+  populationJson;
 
 const entries = Object.entries(population)
   .filter(([, v]) => typeof v.Multiplied === 'number' && v['Country Name'])
