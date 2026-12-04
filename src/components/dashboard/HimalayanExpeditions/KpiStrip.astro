@@ -1,0 +1,179 @@
+---
+import KpiCard from './KpiCard.astro';
+import type { HimalayanTotals } from '@data/himalayan-expeditions';
+import { formatNumber } from '@data/himalayan-expeditions';
+
+interface Props {
+  totals: HimalayanTotals;
+  years: { min: number; max: number };
+}
+
+const { totals, years } = Astro.props;
+
+const cards = [
+  {
+    kpi: 'expeditions',
+    label: 'Expeditions',
+    value: formatNumber(totals.expeditions),
+    sublabel: `${years.min}–${years.max}`,
+    icon: 'analytics-outline',
+    accent: 'hsl(192, 85%, 47%)',
+  },
+  {
+    kpi: 'climbers',
+    label: 'Climbers',
+    value: formatNumber(totals.members),
+    sublabel: `${formatNumber(totals.hired)} hired staff`,
+    icon: 'people-outline',
+    accent: 'hsl(210, 90%, 65%)',
+  },
+  {
+    kpi: 'peaks',
+    label: 'Peaks',
+    value: formatNumber(totals.peaks),
+    sublabel: `${formatNumber(totals.unclimbedPeaks)} still unclimbed`,
+    icon: 'triangle-outline',
+    accent: 'hsl(42, 90%, 62%)',
+  },
+  {
+    kpi: 'success',
+    label: 'Summit success',
+    value: `${totals.summitSuccessRate.toFixed(1)}%`,
+    sublabel: `${formatNumber(totals.successfulExpeditions)} successful expeditions`,
+    icon: 'trophy-outline',
+    accent: 'hsl(160, 65%, 52%)',
+  },
+  {
+    kpi: 'deaths',
+    label: 'Deaths',
+    value: formatNumber(totals.memberDeaths),
+    sublabel: `${formatNumber(totals.hiredDeaths)} hired staff`,
+    icon: 'skull-outline',
+    accent: 'hsl(0, 72%, 62%)',
+  },
+];
+---
+
+<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+  {cards.map((card) => <KpiCard {...card} />)}
+</div>
+
+<script>
+  type FilterState = {
+    peakId: string;
+    yearMin: number;
+    yearMax: number;
+    seasons: string[];
+    outcome: 'all' | 'success' | 'failure';
+  };
+
+  type FilterData = {
+    meta: {
+      years: { min: number; max: number };
+      seasons: string[];
+      totals: { peaks: number; unclimbedPeaks: number };
+    };
+    filterIndex: {
+      peakIds: string[];
+      rows: number[][];
+    };
+  };
+
+  const dataElement = document.getElementById('himalayan-kpi-data');
+  const kpiRoot = document.querySelector<HTMLElement>('[data-kpi]')?.closest('section');
+
+  if (dataElement?.textContent && kpiRoot && !kpiRoot.dataset.mounted) {
+    kpiRoot.dataset.mounted = 'true';
+
+    const data = JSON.parse(dataElement.textContent) as FilterData;
+    const { rows, peakIds } = data.filterIndex;
+    const fullMin = data.meta.years.min;
+    const fullMax = data.meta.years.max;
+    const seasonCodes = data.meta.seasons;
+    const peakIndexById = new Map(peakIds.map((id, index) => [id, index]));
+    const numberFormat = new Intl.NumberFormat('en-US');
+
+    const getValue = (name: string): HTMLElement | null =>
+      kpiRoot.querySelector<HTMLElement>(`[data-kpi="${name}"] [data-kpi-value]`);
+    const getSub = (name: string): HTMLElement | null =>
+      kpiRoot.querySelector<HTMLElement>(`[data-kpi="${name}"] [data-kpi-sub]`);
+
+    const setKpi = (name: string, value: string, sub: string): void => {
+      const valueElement = getValue(name);
+      const subElement = getSub(name);
+      if (valueElement) valueElement.textContent = value;
+      if (subElement) subElement.textContent = sub;
+    };
+
+    const update = (state: FilterState): void => {
+      const selectedPeak =
+        state.peakId !== '' ? peakIndexById.get(state.peakId) : undefined;
+      const selectedSeasons = new Set(
+        state.seasons
+          .map((season) => seasonCodes.indexOf(season))
+          .filter((season) => season >= 0),
+      );
+      const outcomeCode = state.outcome === 'failure' ? 3 : undefined;
+
+      let expeditions = 0;
+      let climbers = 0;
+      let deaths = 0;
+      let hired = 0;
+      let hiredDeaths = 0;
+      let successful = 0;
+      const peaks = new Set<number>();
+
+      for (const row of rows) {
+        const [peak, year, season, outcome, members, memberDeaths, hiredStaff, staffDeaths] =
+          row;
+
+        if (selectedPeak !== undefined && peak !== selectedPeak) continue;
+        if (year < state.yearMin || year > state.yearMax) continue;
+        if (selectedSeasons.size > 0 && !selectedSeasons.has(season)) continue;
+        if (outcomeCode !== undefined && outcome !== outcomeCode) continue;
+        if (state.outcome === 'success' && outcome === 3) continue;
+
+        expeditions += 1;
+        climbers += members;
+        deaths += memberDeaths;
+        hired += hiredStaff;
+        hiredDeaths += staffDeaths;
+        if (outcome !== 3) successful += 1;
+        if (peak >= 0) peaks.add(peak);
+      }
+
+      const isDefault =
+        state.peakId === '' &&
+        state.yearMin === fullMin &&
+        state.yearMax === fullMax &&
+        state.seasons.length === 0 &&
+        state.outcome === 'all';
+      const successRate = expeditions > 0 ? (successful / expeditions) * 100 : 0;
+      const peakValue = isDefault ? data.meta.totals.peaks : peaks.size;
+      const peakSub = isDefault
+        ? `${numberFormat.format(data.meta.totals.unclimbedPeaks)} still unclimbed`
+        : 'peaks with matching expeditions';
+
+      setKpi('expeditions', numberFormat.format(expeditions), `${state.yearMin}–${state.yearMax}`);
+      setKpi('climbers', numberFormat.format(climbers), `${numberFormat.format(hired)} hired staff`);
+      setKpi('peaks', numberFormat.format(peakValue), peakSub);
+      setKpi(
+        'success',
+        `${successRate.toFixed(1)}%`,
+        `${numberFormat.format(successful)} successful expeditions`,
+      );
+      setKpi('deaths', numberFormat.format(deaths), `${numberFormat.format(hiredDeaths)} hired staff`);
+
+      kpiRoot.querySelectorAll<HTMLElement>('[data-kpi]').forEach((card) => {
+        card.dataset.updated = 'true';
+        window.setTimeout(() => {
+          delete card.dataset.updated;
+        }, 320);
+      });
+    };
+
+    window.addEventListener('himalayan:filter', (event) => {
+      update((event as CustomEvent<FilterState>).detail);
+    });
+  }
+</script>

@@ -1,0 +1,624 @@
+---
+---
+
+<div class="exp-card" data-exp-chart>
+  <div class="exp-header">
+    <div class="exp-heading">
+      <span class="exp-kicker" data-exp-kicker>All peaks</span>
+    </div>
+    <div class="exp-controls" role="group" aria-label="Bin size">
+      <button type="button" class="exp-bin" data-bin="1" data-active="false">1y</button>
+      <button type="button" class="exp-bin" data-bin="5" data-active="true">5y</button>
+      <button type="button" class="exp-bin" data-bin="10" data-active="false">10y</button>
+    </div>
+  </div>
+
+  <div class="exp-plot" data-exp-plot>
+    <svg
+      class="exp-svg"
+      data-exp-svg
+      role="img"
+      aria-label="Expeditions over time"
+    ></svg>
+    <p class="exp-empty" data-exp-empty hidden>No matching expeditions.</p>
+    <div class="exp-tooltip" data-exp-tooltip hidden></div>
+  </div>
+
+</div>
+
+<style>
+  .exp-card {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 1px solid var(--color-jet);
+    border-radius: 14px;
+    background:
+      radial-gradient(120% 180% at 0% 0%, hsla(200, 70%, 30%, 0.09), transparent 55%),
+      var(--color-eerie-black-1);
+    box-shadow: var(--shadow-1);
+    padding: 12px 14px 10px;
+  }
+
+  .exp-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    min-height: 24px;
+  }
+
+  .exp-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .exp-kicker {
+    color: var(--color-white-2);
+    font-size: var(--fs-8);
+    font-weight: 600;
+  }
+
+  .exp-controls {
+    display: inline-flex;
+    overflow: hidden;
+    border: 1px solid var(--color-jet);
+    border-radius: 7px;
+    background: hsla(220, 30%, 8%, 0.45);
+  }
+
+  .exp-bin {
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 0;
+    color: var(--color-light-gray-70);
+    cursor: pointer;
+    font-size: 10px;
+    font-weight: 500;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+
+  .exp-bin + .exp-bin {
+    border-left: 1px solid var(--color-jet);
+  }
+
+  .exp-bin:hover {
+    color: var(--color-white-2);
+  }
+
+  .exp-bin[data-active='true'] {
+    background: hsla(192, 85%, 47%, 0.18);
+    color: var(--color-white-2);
+  }
+
+  .exp-plot {
+    position: relative;
+    flex: 1;
+    min-height: 240px;
+    margin-top: 8px;
+  }
+
+  .exp-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .exp-svg :global(.exp-axis .domain) {
+    stroke: var(--color-jet);
+  }
+
+  .exp-svg :global(.exp-axis .tick line) {
+    stroke: var(--color-jet);
+  }
+
+  .exp-svg :global(.exp-axis .tick text) {
+    fill: var(--color-light-gray-70);
+    font-family: var(--ff-poppins);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .exp-svg :global(.exp-grid .domain) {
+    display: none;
+  }
+
+  .exp-svg :global(.exp-grid .tick line) {
+    stroke: hsla(0, 0%, 100%, 0.075);
+  }
+
+  .exp-svg :global(.exp-grid .tick text) {
+    display: none;
+  }
+
+  .exp-empty {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    color: var(--color-light-gray-70);
+    font-size: var(--fs-6);
+    font-weight: 300;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+
+  .exp-empty[hidden] {
+    display: none;
+  }
+
+  .exp-tooltip {
+    position: absolute;
+    z-index: 3;
+    min-width: 170px;
+    max-width: 240px;
+    padding: 9px 11px;
+    border: 1px solid hsla(42, 90%, 62%, 0.3);
+    border-radius: 8px;
+    background: hsla(220, 45%, 6%, 0.97);
+    box-shadow: 0 12px 26px hsla(0, 0%, 0%, 0.42);
+    color: var(--color-light-gray);
+    font-size: 11.5px;
+    line-height: 1.45;
+    pointer-events: none;
+  }
+
+  .exp-tooltip[hidden] {
+    display: none;
+  }
+
+  .exp-tooltip :global(.tooltip-title) {
+    display: block;
+    color: var(--color-white-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .exp-tooltip :global(.tooltip-subtitle) {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-light-gray-70);
+    font-size: 10.5px;
+    line-height: 1.4;
+  }
+
+  .exp-tooltip :global(.tooltip-rows) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 14px;
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid hsla(0, 0%, 100%, 0.1);
+  }
+
+  .exp-tooltip :global(.tooltip-label) {
+    color: var(--color-light-gray-70);
+  }
+
+  .exp-tooltip :global(.tooltip-value) {
+    color: var(--color-white-2);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .exp-footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 6px;
+    padding-top: 9px;
+    border-top: 1px solid hsla(0, 0%, 22%, 0.65);
+    color: var(--color-light-gray-70);
+    font-size: var(--fs-8);
+    font-weight: 300;
+  }
+
+  .exp-footer span {
+    white-space: nowrap;
+  }
+
+  @media (max-width: 580px) {
+    .exp-card {
+      padding: 10px 11px 9px;
+    }
+
+    .exp-plot {
+      min-height: 200px;
+    }
+  }
+</style>
+
+<script>
+  import { renderTooltip } from './tooltip';
+  import {
+    axisBottom,
+    axisLeft,
+    format,
+    max,
+    scaleBand,
+    scaleLinear,
+    select,
+  } from 'd3';
+
+  type FilterState = {
+    peakId: string;
+    yearMin: number;
+    yearMax: number;
+    seasons: string[];
+    outcome: 'all' | 'success' | 'failure';
+    source?: 'init' | 'peak' | 'season' | 'outcome' | 'year' | 'reset';
+  };
+
+  type FilterPayload = {
+    meta: {
+      years: { min: number; max: number };
+      seasons: string[];
+    };
+    filterIndex: {
+      peakIds: string[];
+      rows: number[][];
+    };
+  };
+
+  type PeakLookup = Record<string, { id: string; name: string }>;
+
+  type Bin = {
+    start: number;
+    end: number;
+    count: number;
+    success: number;
+    members: number;
+    deaths: number;
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-exp-chart]');
+  const filterDataElement = document.getElementById('himalayan-kpi-data');
+  const peakDataElement = document.getElementById('himalayan-skyline-peaks');
+
+  if (
+    root &&
+    filterDataElement?.textContent &&
+    peakDataElement?.textContent &&
+    !root.dataset.mounted
+  ) {
+    root.dataset.mounted = 'true';
+
+    const data = JSON.parse(filterDataElement.textContent) as FilterPayload;
+    const peaks = JSON.parse(peakDataElement.textContent) as PeakLookup;
+    const svg = root.querySelector<SVGSVGElement>('[data-exp-svg]');
+    const plot = root.querySelector<HTMLElement>('[data-exp-plot]');
+    const tooltip = root.querySelector<HTMLElement>('[data-exp-tooltip]');
+    const emptyState = root.querySelector<HTMLElement>('[data-exp-empty]');
+    const kicker = root.querySelector<HTMLElement>('[data-exp-kicker]');
+    const totalLabel = root.querySelector<HTMLElement>('[data-exp-total]');
+    const busiestLabel = root.querySelector<HTMLElement>('[data-exp-busiest]');
+    const activeLabel = root.querySelector<HTMLElement>('[data-exp-active]');
+    const binButtons = [...root.querySelectorAll<HTMLButtonElement>('[data-bin]')];
+    const numberFormat = new Intl.NumberFormat('en-US');
+    const peakIndexById = new Map(
+      data.filterIndex.peakIds.map((id, index) => [id, index]),
+    );
+
+    let currentState: FilterState = {
+      peakId: '',
+      yearMin: data.meta.years.min,
+      yearMax: data.meta.years.max,
+      seasons: [],
+      outcome: 'all',
+    };
+    let binSize = 5;
+    let scheduledFrame = 0;
+
+    const binLabel = (bin: Bin, compact = false): string => {
+      if (bin.start === bin.end) return String(bin.start);
+      if (compact) return `${bin.start}–${String(bin.end).slice(-2)}`;
+      return `${bin.start}–${bin.end}`;
+    };
+
+    const buildBins = (state: FilterState): Bin[] => {
+      const minYear = Math.round(state.yearMin);
+      const maxYear = Math.round(state.yearMax);
+      const bins = new Map<number, Bin>();
+
+      for (let start = minYear; start <= maxYear; start += binSize) {
+        bins.set(start, {
+          start,
+          end: Math.min(start + binSize - 1, maxYear),
+          count: 0,
+          success: 0,
+          members: 0,
+          deaths: 0,
+        });
+      }
+
+      const seasonCodes = new Set(
+        state.seasons
+          .map((season) => data.meta.seasons.indexOf(season))
+          .filter((code) => code >= 0),
+      );
+      const outcomeCode = state.outcome === 'failure' ? 3 : undefined;
+      const peakIndex = state.peakId ? peakIndexById.get(state.peakId) : undefined;
+
+      for (const row of data.filterIndex.rows) {
+        const [peak, year, season, outcome, members, deaths] = row;
+        if (year < minYear || year > maxYear) continue;
+        if (peakIndex !== undefined && peak !== peakIndex) continue;
+        if (seasonCodes.size > 0 && !seasonCodes.has(season)) continue;
+        if (outcomeCode !== undefined && outcome !== outcomeCode) continue;
+        if (state.outcome === 'success' && outcome === 3) continue;
+
+        const start =
+          minYear + Math.floor((year - minYear) / binSize) * binSize;
+        const bin = bins.get(start);
+        if (!bin) continue;
+        bin.count += 1;
+        if (outcome !== 3) bin.success += 1;
+        bin.members += members ?? 0;
+        bin.deaths += deaths ?? 0;
+      }
+
+      return [...bins.values()].sort((a, b) => a.start - b.start);
+    };
+
+    const draw = (state: FilterState): void => {
+      if (!svg || !plot) return;
+
+      const width = plot.clientWidth;
+      const height = plot.clientHeight;
+      if (width <= 0 || height <= 0) return;
+
+      const bins = buildBins(state);
+      const total = bins.reduce((sum, bin) => sum + bin.count, 0);
+
+      if (kicker) {
+        kicker.textContent = state.peakId
+          ? peaks[state.peakId]?.name ?? state.peakId
+          : 'All peaks';
+      }
+
+      select(svg).selectAll('*').remove();
+      if (tooltip) tooltip.hidden = true;
+
+      if (total === 0) {
+        if (emptyState) emptyState.hidden = false;
+        if (tooltip) tooltip.hidden = true;
+        if (totalLabel) totalLabel.textContent = 'No matching expeditions';
+        if (busiestLabel) busiestLabel.textContent = '';
+        if (activeLabel) activeLabel.textContent = '';
+        return;
+      }
+      if (emptyState) emptyState.hidden = true;
+
+      const margin = { top: 12, right: 14, bottom: 28, left: 38 };
+      const innerWidth = Math.max(1, width - margin.left - margin.right);
+      const innerHeight = Math.max(1, height - margin.top - margin.bottom);
+
+      const defs = select(svg).append('defs');
+      const gradient = defs
+        .append('linearGradient')
+        .attr('id', 'exp-bar-gradient')
+        .attr('x1', '0')
+        .attr('y1', '0')
+        .attr('x2', '0')
+        .attr('y2', '1');
+      gradient
+        .append('stop')
+        .attr('offset', '0')
+        .attr('stop-color', 'hsl(192, 85%, 55%)')
+        .attr('stop-opacity', '0.9');
+      gradient
+        .append('stop')
+        .attr('offset', '1')
+        .attr('stop-color', 'hsl(210, 90%, 65%)')
+        .attr('stop-opacity', '0.32');
+
+      const x = scaleBand<number>()
+        .domain(bins.map((bin) => bin.start))
+        .range([0, innerWidth])
+        .padding(0.16);
+      const maximum = max(bins, (bin) => bin.count) ?? 1;
+      const tickSteps = [
+        1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000,
+      ];
+      const targetTicks = 6;
+      const rawStep = Math.max(maximum, 1) / targetTicks;
+      const yStep =
+        tickSteps.find((step) => step >= rawStep) ?? tickSteps[tickSteps.length - 1];
+      const yMax = Math.max(yStep, Math.ceil(maximum / yStep) * yStep);
+
+      const y = scaleLinear()
+        .domain([0, yMax])
+        .range([innerHeight, 0]);
+
+      const yTickValues: number[] = [];
+      for (let value = 0; value <= yMax; value += yStep) {
+        yTickValues.push(value);
+      }
+      const formatTick = (value: number): string => format('~s')(value);
+
+      const plotGroup = select(svg)
+        .append('g')
+        .attr('transform', `translate(${margin.left},${margin.top})`);
+
+
+      plotGroup
+        .append('g')
+        .attr('class', 'exp-grid')
+        .call(
+          axisLeft(y)
+            .tickValues(yTickValues)
+            .tickSize(-innerWidth)
+            .tickFormat(() => ''),
+        );
+
+      const hideTooltip = (): void => {
+        if (tooltip) tooltip.hidden = true;
+      };
+
+      plotGroup
+        .append('g')
+        .selectAll('rect')
+        .data(bins)
+        .join('rect')
+        .attr('x', (bin) => x(bin.start) ?? 0)
+        .attr('y', (bin) => y(bin.count))
+        .attr('width', x.bandwidth())
+        .attr('height', (bin) => innerHeight - y(bin.count))
+        .attr('rx', Math.min(3, x.bandwidth() / 3))
+        .attr('fill', 'url(#exp-bar-gradient)')
+        .style('cursor', 'pointer')
+        .on('pointerenter', (event: PointerEvent, bin: Bin) => {
+          if (!tooltip) return;
+          const peakName = state.peakId
+            ? peaks[state.peakId]?.name ?? state.peakId
+            : 'All peaks';
+          const seasonText =
+            state.seasons.length > 0 ? ` · ${state.seasons.join(' + ')}` : '';
+          const outcomeText =
+            state.outcome !== 'all'
+              ? ` · ${state.outcome === 'success' ? 'Success' : 'Failure'}`
+              : '';
+
+          renderTooltip(
+            tooltip,
+            binLabel(bin),
+            `${peakName}${seasonText}${outcomeText}`,
+            [
+              ['Expeditions', numberFormat.format(bin.count)],
+              [
+                'Summit success',
+                `${bin.count > 0 ? ((bin.success / bin.count) * 100).toFixed(1) : '0.0'}%`,
+              ],
+              ['Deaths', numberFormat.format(bin.deaths)],
+            ],
+          );
+          tooltip.hidden = false;
+
+          const plotRect = plot.getBoundingClientRect();
+          const tooltipRect = tooltip.getBoundingClientRect();
+          const barRect = (event.currentTarget as SVGRectElement).getBoundingClientRect();
+          const margin = 8;
+          const gap = 12;
+
+          const barLeft = barRect.left - plotRect.left;
+          const barTopY = barRect.top - plotRect.top;
+          const barBottom = barTopY + barRect.height;
+
+          // Prefer placing the card beside the hovered bar.
+          let left = barLeft + barRect.width + gap;
+          if (left + tooltipRect.width > plotRect.width - margin) {
+            left = barLeft - tooltipRect.width - gap;
+          }
+
+          let top = barTopY + barRect.height / 2 - tooltipRect.height / 2;
+
+          // If neither side fits, place it above (or below) the bar.
+          if (left < margin || left + tooltipRect.width > plotRect.width - margin) {
+            left = barLeft + barRect.width / 2 - tooltipRect.width / 2;
+            top = barTopY - tooltipRect.height - gap;
+            if (top < margin) top = barBottom + gap;
+          }
+
+          left = Math.max(
+            margin,
+            Math.min(left, plotRect.width - tooltipRect.width - margin),
+          );
+          top = Math.max(
+            margin,
+            Math.min(top, plotRect.height - tooltipRect.height - margin),
+          );
+
+          tooltip.style.left = `${left}px`;
+          tooltip.style.top = `${top}px`;
+        })
+        .on('pointerleave', hideTooltip);
+
+      const maxTicks = Math.max(2, Math.floor(innerWidth / 70));
+      const tickStep = Math.max(1, Math.ceil(bins.length / maxTicks));
+      const tickBins = bins
+        .filter((_, index) => index % tickStep === 0)
+        .map((bin) => bin.start);
+      const labels = new Map(bins.map((bin) => [bin.start, binLabel(bin, true)]));
+
+      plotGroup
+        .append('g')
+        .attr('class', 'exp-axis exp-axis-x')
+        .attr('transform', `translate(0,${innerHeight})`)
+        .call(
+          axisBottom(x)
+            .tickValues(tickBins)
+            .tickFormat((value) => labels.get(Number(value)) ?? String(value)),
+        );
+
+      plotGroup
+        .append('g')
+        .attr('class', 'exp-axis exp-axis-y')
+        .call(
+          axisLeft(y)
+            .tickValues(yTickValues)
+            .tickFormat((value) => formatTick(Number(value))),
+        );
+
+      const busiest = bins.reduce(
+        (best, bin) => (bin.count > best.count ? bin : best),
+        bins[0],
+      );
+      const activeBins = bins.filter((bin) => bin.count > 0);
+      const firstYear = activeBins[0]?.start ?? Math.round(state.yearMin);
+      const lastYear = activeBins[activeBins.length - 1]?.end ?? Math.round(state.yearMax);
+
+      if (totalLabel) {
+        totalLabel.textContent = `${numberFormat.format(total)} expeditions`;
+      }
+      if (busiestLabel) {
+        busiestLabel.textContent = `Busiest: ${binLabel(busiest)} · ${numberFormat.format(
+          busiest.count,
+        )}`;
+      }
+      if (activeLabel) {
+        activeLabel.textContent = `Active: ${firstYear}–${lastYear}`;
+      }
+    };
+
+    const scheduleDraw = (state: FilterState): void => {
+      currentState = state;
+      if (scheduledFrame) return;
+      scheduledFrame = window.requestAnimationFrame(() => {
+        scheduledFrame = 0;
+        draw(currentState);
+      });
+    };
+
+    binButtons.forEach((button) => {
+      button.addEventListener('click', () => {
+        const nextBin = Number(button.dataset.bin);
+        if (!Number.isFinite(nextBin) || nextBin <= 0) return;
+        binSize = nextBin;
+        binButtons.forEach((item) => {
+          item.dataset.active = item === button ? 'true' : 'false';
+        });
+        scheduleDraw(currentState);
+      });
+    });
+
+    window.addEventListener('himalayan:filter', (event) => {
+      const detail = (event as CustomEvent<FilterState>).detail;
+      if (detail.source === 'reset') {
+        binSize = 5;
+        binButtons.forEach((button) => {
+          button.dataset.active = button.dataset.bin === '5' ? 'true' : 'false';
+        });
+      }
+      scheduleDraw(detail);
+    });
+
+    new ResizeObserver(() => scheduleDraw(currentState)).observe(root);
+    scheduleDraw(currentState);
+  }
+</script>

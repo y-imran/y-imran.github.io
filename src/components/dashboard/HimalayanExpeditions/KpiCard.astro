@@ -1,0 +1,101 @@
+---
+interface Props {
+  kpi: string;
+  label: string;
+  value: string;
+  sublabel?: string;
+  icon: string;
+  accent?: string;
+}
+
+const {
+  kpi,
+  label,
+  value,
+  sublabel,
+  icon,
+  accent = 'hsl(192, 85%, 47%)',
+} = Astro.props;
+---
+
+<div
+  class="kpi-card group relative h-full overflow-hidden rounded-xl border border-jet bg-eerie-black-1 px-3 py-3 md:px-4 md:py-4"
+  style={`--kpi-accent:${accent}`}
+  data-kpi={kpi}
+>
+  <div class="flex items-center gap-2">
+    <span
+      class="kpi-icon flex h-7 w-7 shrink-0 items-center justify-center rounded-md md:h-8 md:w-8"
+      aria-hidden="true"
+    >
+      <ion-icon name={icon} class="text-[15px] md:text-[17px]"></ion-icon>
+    </span>
+    <span
+      class="text-[length:var(--fs-8)] font-medium uppercase leading-tight tracking-[0.14em] text-light-gray-70"
+    >
+      {label}
+    </span>
+  </div>
+
+  <p
+    class="mt-2.5 whitespace-nowrap text-[length:var(--fs-1)] font-bold leading-none tracking-tight text-white-2 tabular-nums"
+    data-kpi-value
+  >
+    {value}
+  </p>
+
+  {
+    sublabel && (
+      <p class="mt-1.5 text-[length:var(--fs-8)] leading-snug text-light-gray-70" data-kpi-sub>
+        {sublabel}
+      </p>
+    )
+  }
+</div>
+
+<style>
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--kpi-accent),
+      transparent
+    );
+    opacity: 0.65;
+  }
+
+  .kpi-icon {
+    color: var(--kpi-accent);
+    background: color-mix(in srgb, var(--kpi-accent) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--kpi-accent) 28%, transparent);
+  }
+
+  .kpi-card:hover .kpi-icon {
+    background: color-mix(in srgb, var(--kpi-accent) 20%, transparent);
+  }
+
+  .kpi-card[data-updated='true'] [data-kpi-value] {
+    animation: kpi-value-pop 0.3s ease;
+  }
+
+  @keyframes kpi-value-pop {
+    0% {
+      opacity: 0.45;
+      transform: translateY(2px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .kpi-card[data-updated='true'] [data-kpi-value] {
+      animation: none;
+    }
+  }
+</style>
