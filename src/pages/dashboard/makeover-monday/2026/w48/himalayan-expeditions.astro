@@ -1,0 +1,136 @@
+---
+import DashboardLayout from '@src/layouts/DashboardLayout.astro';
+import KpiStrip from '@components/dashboard/HimalayanExpeditions/KpiStrip.astro';
+import FilterBar from '@components/dashboard/HimalayanExpeditions/FilterBar.astro';
+import SummitSkyline from '@components/dashboard/HimalayanExpeditions/SummitSkyline.astro';
+import ExpeditionTrendChart from '@components/dashboard/HimalayanExpeditions/ExpeditionTrendChart.astro';
+import SeasonSuccessChart from '@components/dashboard/HimalayanExpeditions/SeasonSuccessChart.astro';
+import RoleRiskChart from '@components/dashboard/HimalayanExpeditions/RoleRiskChart.astro';
+import roleIndex from '@data/himalayan-role-index.json';
+import { formatNumber, himalayan } from '@data/himalayan-expeditions';
+
+const { meta } = himalayan;
+const { totals, years } = meta;
+
+const kpiData = JSON.stringify({
+  meta: {
+    years,
+    seasons: meta.seasons,
+    totals: {
+      peaks: totals.peaks,
+      unclimbedPeaks: totals.unclimbedPeaks,
+    },
+  },
+  filterIndex: himalayan.filterIndex,
+}).replace(/</g, '\\u003c');
+const roleIndexJson = JSON.stringify(roleIndex).replace(/</g, '\\u003c');
+---
+
+<DashboardLayout
+  title="Himalayan Expeditions - Yusra Imran"
+  description="Interactive Makeover Monday dashboard exploring 115 years of Himalayan expeditions, from 10,364 expeditions and 76,519 climbers."
+  heading="Himalayan Expeditions"
+  subtitle="Makeover Monday"
+  meta={`${years.min}–${years.max}`}
+>
+  <section class="px-4 pb-2 pt-4 md:px-6 lg:mx-auto lg:w-[92%] lg:max-w-[1320px]">
+    <div class="lg:max-w-3xl">
+      <h2 class="text-lg font-semibold leading-snug text-white-2 lg:text-xl">
+        Who climbs the Himalaya — and who comes back?
+      </h2>
+      <div
+        class="mt-1.5 space-y-1 text-[length:var(--fs-6)] font-light leading-relaxed text-light-gray-70"
+      >
+        <p>
+          Between <strong class="font-semibold text-white-2">{years.min}</strong> and <strong
+            class="font-semibold text-white-2">{years.max}</strong
+          >, <strong class="font-semibold text-white-2"
+            >{formatNumber(totals.expeditions)} expeditions</strong
+          > set out for <strong class="font-semibold text-white-2"
+            >{formatNumber(totals.peaks)} Himalayan peaks</strong
+          >. <strong class="font-semibold text-white-2">{formatNumber(totals.members)} climbers</strong
+          > took part, {formatNumber(totals.successfulExpeditions)} expeditions reached a summit, and
+          {' '}<strong class="font-semibold text-white-2"
+            >{formatNumber(totals.memberDeaths)} people</strong
+          > did not come home.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="mt-4 px-4 md:px-6 lg:mx-auto lg:w-[92%] lg:max-w-[1320px]">
+    <KpiStrip totals={totals} years={years} />
+    <script
+      type="application/json"
+      id="himalayan-kpi-data"
+      set:html={kpiData}
+    ></script>
+    <script
+      type="application/json"
+      id="himalayan-role-index"
+      set:html={roleIndexJson}
+    ></script>
+  </section>
+
+  <section class="mt-3 px-4 md:px-6 lg:mx-auto lg:w-[92%] lg:max-w-[1320px]">
+    <FilterBar peaks={himalayan.peaks} years={years} seasons={meta.seasons} />
+  </section>
+
+  <section class="mt-4 px-4 md:px-6 lg:mx-auto lg:w-[92%] lg:max-w-[1320px]">
+    <div class="grid gap-4 xl:grid-cols-[380px_minmax(0,1fr)] xl:items-stretch">
+      <section class="flex min-w-0 flex-col">
+        <div class="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3 class="text-[length:var(--fs-7)] font-semibold uppercase tracking-[0.14em] text-light-gray-70">
+            Who climbs?
+          </h3>
+          <span class="text-[length:var(--fs-8)] font-light text-light-gray-70">
+            By role · filled by share
+          </span>
+        </div>
+        <div class="min-h-0 flex-1">
+          <RoleRiskChart
+            roleGroups={himalayan.people.roleGroups}
+            overallSuccess={himalayan.people.successRate}
+            overallDeathRate={himalayan.people.deathRatePer1000}
+          />
+        </div>
+      </section>
+
+      <section class="flex min-w-0 flex-col">
+        <div class="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3 class="text-[length:var(--fs-7)] font-semibold uppercase tracking-[0.14em] text-light-gray-70">
+            Summit skyline
+          </h3>
+          <span class="text-[length:var(--fs-8)] font-light text-light-gray-70">
+            Top 5 peaks by height · Hover for details
+          </span>
+        </div>
+        <div class="min-h-0 flex-1">
+          <SummitSkyline peaks={himalayan.peaks} />
+        </div>
+      </section>
+    </div>
+  </section>
+
+  <section class="mt-4 px-4 md:px-6 lg:mx-auto lg:w-[92%] lg:max-w-[1320px]">
+    <div class="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] xl:items-stretch">
+      <section class="flex min-w-0 flex-col">
+        <div class="mb-2.5 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+          <h3 class="text-[length:var(--fs-7)] font-semibold uppercase tracking-[0.14em] text-light-gray-70">
+            Expeditions over time
+          </h3>
+        </div>
+        <div class="min-h-0 flex-1"><ExpeditionTrendChart /></div>
+      </section>
+
+      <section class="flex min-w-0 flex-col">
+        <div class="mb-2.5">
+          <h3 class="text-[length:var(--fs-7)] font-semibold uppercase tracking-[0.14em] text-light-gray-70">
+            Summit success by season
+          </h3>
+        </div>
+        <div class="min-h-0 flex-1"><SeasonSuccessChart /></div>
+      </section>
+    </div>
+  </section>
+</DashboardLayout>

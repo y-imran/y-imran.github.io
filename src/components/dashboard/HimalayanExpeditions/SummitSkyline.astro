@@ -1,0 +1,957 @@
+---
+import type { HimalayanData } from '@data/himalayan-expeditions';
+
+type Peak = HimalayanData['peaks'][number];
+
+interface Props {
+  peaks: Peak[];
+}
+
+const { peaks } = Astro.props;
+
+const VIEW_W = 1200;
+const VIEW_H = 520;
+
+const stars = Array.from({ length: 46 }, (_, i) => {
+  const x = (i * 197.3 + 61) % VIEW_W;
+  const y = (i * 71.7 + 17) % 255;
+  return {
+    x: Number(x.toFixed(1)),
+    y: Number(y.toFixed(1)),
+    r: i % 7 === 0 ? 1.25 : 0.65,
+    opacity: Number((0.16 + (i % 5) * 0.085).toFixed(2)),
+  };
+});
+
+const farRidge =
+  'M0 388 L54 362 L102 374 L156 344 L212 370 L264 352 L318 376 L374 354 L430 372 L482 348 L536 374 L596 356 L650 380 L704 358 L758 376 L812 352 L868 374 L926 356 L982 378 L1038 354 L1096 372 L1150 350 L1200 366 L1200 520 L0 520 Z';
+const midRidge =
+  'M0 418 L64 396 L124 410 L184 384 L246 408 L310 390 L372 412 L436 392 L498 414 L560 394 L624 416 L688 396 L752 414 L816 392 L880 412 L944 394 L1008 414 L1072 392 L1136 410 L1200 394 L1200 520 L0 520 Z';
+const foregroundRidge =
+  'M0 462 L76 440 L152 456 L228 434 L304 452 L380 436 L456 454 L532 438 L608 456 L684 440 L760 458 L836 442 L912 458 L988 440 L1064 456 L1140 440 L1200 452 L1200 520 L0 520 Z';
+
+const peakLookup = Object.fromEntries(
+  peaks.map((peak) => [
+    peak.id,
+    {
+      id: peak.id,
+      name: peak.name,
+      height: peak.height,
+      firstAscentYear: peak.firstAscentYear,
+      firstAscentCountry: peak.firstAscentCountry,
+      expeditions: peak.expeditions,
+      successRate: peak.successRate,
+      memberDeaths: peak.memberDeaths,
+    },
+  ]),
+);
+const peakLookupJson = JSON.stringify(peakLookup).replace(/</g, '\\u003c');
+---
+
+<div class="skyline-shell" data-skyline>
+  <svg
+    class="skyline-svg"
+    viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
+    preserveAspectRatio="xMidYMid slice"
+    aria-hidden="true"
+  >
+    <defs>
+      <linearGradient id="skyline-sky" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#030d18" />
+        <stop offset="0.5" stop-color="#071829" />
+        <stop offset="1" stop-color="#102b43" />
+      </linearGradient>
+
+      <linearGradient id="skyline-face" x1="0.15" y1="0" x2="0.85" y2="1">
+        <stop offset="0" stop-color="#d7ecf8" />
+        <stop offset="0.16" stop-color="#8db6cf" />
+        <stop offset="0.48" stop-color="#3e6684" />
+        <stop offset="1" stop-color="#112a40" />
+      </linearGradient>
+
+      <linearGradient id="skyline-shade" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stop-color="#020a12" stop-opacity="0.5" />
+        <stop offset="1" stop-color="#020a12" stop-opacity="0.12" />
+      </linearGradient>
+
+      <linearGradient id="skyline-snow" x1="0" y1="0" x2="0.4" y2="1">
+        <stop offset="0" stop-color="#ffffff" stop-opacity="0.96" />
+        <stop offset="0.55" stop-color="#d8ecf8" stop-opacity="0.82" />
+        <stop offset="1" stop-color="#8bb6d0" stop-opacity="0.3" />
+      </linearGradient>
+
+      <radialGradient id="skyline-horizon" cx="0.5" cy="0.5" r="0.5">
+        <stop offset="0" stop-color="#f5c451" stop-opacity="0.14" />
+        <stop offset="0.45" stop-color="#3b82f6" stop-opacity="0.08" />
+        <stop offset="1" stop-color="#3b82f6" stop-opacity="0" />
+      </radialGradient>
+
+      <linearGradient id="skyline-bottom-fade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#06111f" stop-opacity="0" />
+        <stop offset="0.55" stop-color="#06111f" stop-opacity="0.45" />
+        <stop offset="1" stop-color="#06111f" stop-opacity="0.95" />
+      </linearGradient>
+
+      <filter id="skyline-glow" x="-100%" y="-100%" width="300%" height="300%">
+        <feGaussianBlur stdDeviation="3.2" result="blur" />
+        <feMerge>
+          <feMergeNode in="blur" />
+          <feMergeNode in="SourceGraphic" />
+        </feMerge>
+      </filter>
+
+      <filter id="skyline-soft-blur" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="14" />
+      </filter>
+    </defs>
+
+    <rect width={VIEW_W} height={VIEW_H} fill="url(#skyline-sky)" />
+
+    <ellipse cx="640" cy="410" rx="540" ry="150" fill="url(#skyline-horizon)" />
+
+    <g class="skyline-stars">
+      {
+        stars.map((star) => (
+          <circle
+            cx={star.x}
+            cy={star.y}
+            r={star.r}
+            fill="#e7f4ff"
+            opacity={star.opacity}
+          />
+        ))
+      }
+    </g>
+
+    <path d={farRidge} fill="#0b2034" opacity="0.7" />
+    <path d={midRidge} fill="#081a2c" opacity="0.9" />
+
+    <g class="skyline-mist" filter="url(#skyline-soft-blur)" aria-hidden="true">
+      <ellipse cx="260" cy="430" rx="220" ry="34" fill="#b8d9ef" opacity="0.07" />
+      <ellipse cx="700" cy="446" rx="290" ry="42" fill="#cde6f6" opacity="0.06" />
+      <ellipse cx="1080" cy="432" rx="200" ry="32" fill="#b8d9ef" opacity="0.05" />
+    </g>
+
+    <g class="peaks" data-peaks-layer></g>
+    <path d={foregroundRidge} fill="#05101d" opacity="0.96" />
+    <rect x="0" y="380" width={VIEW_W} height="140" fill="url(#skyline-bottom-fade)" />
+    <g class="routes" data-routes-layer aria-hidden="true"></g>
+    <g class="summits" data-summits-layer aria-hidden="true"></g>
+  </svg>
+
+  <div class="skyline-labels" data-skyline-labels></div>
+
+  <p class="skyline-empty" data-skyline-empty hidden>No peaks match these filters.</p>
+
+  <div class="skyline-tooltip" data-skyline-tooltip hidden></div>
+</div>
+
+<script
+  type="application/json"
+  id="himalayan-skyline-peaks"
+  set:html={peakLookupJson}
+></script>
+
+<style>
+  .skyline-shell {
+    position: relative;
+    height: 100%;
+    min-height: 320px;
+    overflow: hidden;
+    border: 1px solid var(--color-jet);
+    border-radius: 16px;
+    background: #030d18;
+    box-shadow: var(--shadow-2);
+    isolation: isolate;
+  }
+
+  .skyline-svg {
+    position: absolute;
+    inset: 0;
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .skyline-stars {
+    animation: skyline-twinkle 5s ease-in-out infinite alternate;
+  }
+
+  .skyline-svg > rect,
+  .skyline-svg > circle,
+  .skyline-svg > path,
+  .skyline-stars,
+  .skyline-mist,
+  .routes,
+  .summits {
+    pointer-events: none;
+  }
+
+  .peak {
+    cursor: pointer;
+    pointer-events: auto;
+    transition: opacity 0.25s ease;
+  }
+
+  .peak-face {
+    transition: filter 0.25s ease;
+  }
+
+  .peak:hover .peak-face,
+  .peak[data-hover='true'] .peak-face {
+    filter: brightness(1.12);
+  }
+
+  .peak[data-selected='true'] .peak-face {
+    filter: brightness(1.2) saturate(1.08);
+  }
+
+  .skyline-shell[data-has-selection='true'] .peak:not([data-selected='true']) {
+    opacity: 0.52;
+  }
+
+  .skyline-shell[data-has-selection='true'] .peak:hover {
+    opacity: 0.86;
+  }
+
+  .skyline-labels {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .skyline-label {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1px;
+    padding: 2px 4px;
+    border-radius: 4px;
+    color: var(--color-white-2);
+    cursor: pointer;
+    font-size: var(--fs-8);
+    line-height: 1.08;
+    text-align: center;
+    text-shadow: 0 1px 10px hsla(0, 0%, 0%, 0.95);
+    transform: translate(-50%, -100%);
+    transition: color 0.2s ease, opacity 0.2s ease;
+    white-space: nowrap;
+    pointer-events: auto;
+  }
+
+  .skyline-label::before {
+    content: '';
+    position: absolute;
+    bottom: -9px;
+    left: 50%;
+    width: 1px;
+    height: 9px;
+    background: linear-gradient(to bottom, hsla(0, 0%, 100%, 0.35), transparent);
+    transform: translateX(-50%);
+    transition: background 0.2s ease;
+  }
+
+  .skyline-label:hover,
+  .skyline-label[data-hover='true'],
+  .skyline-label[data-selected='true'] {
+    color: var(--color-orange-yellow-crayola);
+  }
+
+  .skyline-label[data-selected='true']::before {
+    background: linear-gradient(
+      to bottom,
+      var(--color-orange-yellow-crayola),
+      transparent
+    );
+  }
+
+  .skyline-label[data-selected='true'] .label-name {
+    text-decoration: underline;
+    text-decoration-color: hsla(42, 90%, 62%, 0.65);
+    text-underline-offset: 3px;
+  }
+
+  .label-name {
+    font-weight: 600;
+    letter-spacing: 0.01em;
+  }
+
+  .label-height {
+    color: var(--color-light-gray-70);
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    transition: color 0.2s ease;
+  }
+
+  .skyline-label:hover .label-height,
+  .skyline-label[data-selected='true'] .label-height {
+    color: hsla(42, 90%, 72%, 0.9);
+  }
+
+  .skyline-label[data-hidden='true'] {
+    display: none;
+  }
+
+  .route-line {
+    fill: none;
+    stroke: #f5c451;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 4 6;
+    opacity: 0.8;
+    animation: route-flow 2.8s linear infinite;
+  }
+
+  .route-dot {
+    fill: #ffd979;
+    opacity: 0.9;
+  }
+
+  .route-tent {
+    fill: #f5c451;
+    stroke: #1b1204;
+    stroke-width: 0.6;
+    opacity: 0.92;
+  }
+
+  .route {
+    transition: opacity 0.25s ease;
+  }
+
+  .skyline-shell[data-has-selection='true'] .route:not([data-selected='true']) {
+    opacity: 0.2;
+  }
+
+  .route[data-selected='true'] .route-line {
+    stroke-width: 2.4;
+    opacity: 1;
+  }
+
+  .summit {
+    transition: opacity 0.25s ease;
+  }
+
+  .summit-halo {
+    fill: #f5c451;
+    opacity: 0.18;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: summit-pulse 2.6s ease-in-out infinite;
+  }
+
+  .summit-dot {
+    fill: #ffe6a8;
+    stroke: #7a4d00;
+    stroke-width: 0.7;
+  }
+
+  .summit-flag {
+    fill: #f5c451;
+    opacity: 0.95;
+  }
+
+  .summit[data-selected='true'] .summit-halo {
+    opacity: 0.4;
+    animation-duration: 1.9s;
+  }
+
+  .summit[data-selected='true'] .summit-dot {
+    fill: #ffffff;
+    stroke: #f5c451;
+  }
+
+  .skyline-shell[data-has-selection='true'] .summit:not([data-selected='true']) {
+    opacity: 0.35;
+  }
+
+  .skyline-empty {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    color: var(--color-light-gray-70);
+    font-size: var(--fs-6);
+    font-weight: 300;
+    text-align: center;
+    transform: translate(-50%, -50%);
+    white-space: nowrap;
+  }
+
+  .skyline-empty[hidden] {
+    display: none;
+  }
+
+  .skyline-tooltip {
+    position: absolute;
+    z-index: 5;
+    min-width: 170px;
+    max-width: 240px;
+    padding: 9px 11px;
+    border: 1px solid hsla(42, 90%, 62%, 0.32);
+    border-radius: 8px;
+    background: hsla(220, 45%, 6%, 0.97);
+    box-shadow: 0 14px 30px hsla(0, 0%, 0%, 0.45);
+    color: var(--color-light-gray);
+    font-size: 11.5px;
+    line-height: 1.45;
+    pointer-events: none;
+  }
+
+  .skyline-tooltip[hidden] {
+    display: none;
+  }
+
+  .skyline-tooltip :global(.tooltip-title) {
+    display: block;
+    color: var(--color-white-2);
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .skyline-tooltip :global(.tooltip-subtitle) {
+    display: block;
+    margin-top: 2px;
+    color: var(--color-light-gray-70);
+    font-size: 10.5px;
+    line-height: 1.4;
+  }
+
+  .skyline-tooltip :global(.tooltip-rows) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 14px;
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid hsla(0, 0%, 100%, 0.1);
+  }
+
+  .skyline-tooltip :global(.tooltip-label) {
+    color: var(--color-light-gray-70);
+  }
+
+  .skyline-tooltip :global(.tooltip-value) {
+    color: var(--color-white-2);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  @keyframes route-flow {
+    to {
+      stroke-dashoffset: -40;
+    }
+  }
+
+  @keyframes summit-pulse {
+    0%,
+    100% {
+      opacity: 0.14;
+      transform: scale(0.9);
+    }
+    50% {
+      opacity: 0.36;
+      transform: scale(1.35);
+    }
+  }
+
+  @keyframes skyline-twinkle {
+    0% {
+      opacity: 0.72;
+    }
+    100% {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .route-line,
+    .summit-halo,
+    .skyline-stars {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  import { renderTooltip } from './tooltip';
+
+  type SkylinePeak = {
+    id: string;
+    name: string;
+    height: number | null;
+    firstAscentYear: number | null;
+    firstAscentCountry: string | null;
+    expeditions: number;
+    successRate: number;
+    memberDeaths: number;
+  };
+
+  type PlacedPeak = SkylinePeak & {
+    x: number;
+    width: number;
+    peakHeight: number;
+    topY: number;
+    mountain: string;
+    shade: string;
+    snow: string;
+    route: [number, number][];
+    routeD: string;
+    tent: string;
+    flag: string;
+    labelX: number;
+    labelY: number;
+  };
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const BASE_Y = 430;
+  const STATIC_PEAK_IDS = ['EVER', 'KANG', 'LHOT', 'MAKA', 'CHOY'];
+  const X_POSITIONS: Record<number, number[]> = {
+    1: [600],
+    2: [240, 960],
+    3: [150, 600, 1050],
+    4: [120, 440, 760, 1080],
+    5: [120, 360, 600, 840, 1080],
+  };
+  const WIDTHS: Record<number, number[]> = {
+    1: [360],
+    2: [320, 320],
+    3: [300, 300, 300],
+    4: [270, 270, 270, 270],
+    5: [250, 260, 300, 260, 250],
+  };
+  const LEANS = [-0.04, 0.035, -0.015, 0.045, 0.025];
+  const DISPLAY_ORDER: Record<number, number[]> = {
+    1: [0],
+    2: [1, 0],
+    3: [2, 0, 1],
+    4: [3, 1, 0, 2],
+    5: [4, 2, 0, 1, 3],
+  };
+
+  const fmt = (value: number): string => value.toFixed(1);
+
+  const mountainPath = (
+    cx: number,
+    baseY: number,
+    width: number,
+    peakHeight: number,
+    lean: number,
+  ): string => {
+    const left = cx - width / 2;
+    const right = cx + width / 2;
+    const topY = baseY - peakHeight;
+    const summitX = cx + width * lean;
+    const points: [number, number][] = [
+      [left, baseY],
+      [cx - width * 0.3, baseY - peakHeight * 0.28],
+      [cx - width * 0.21, baseY - peakHeight * 0.42],
+      [cx - width * 0.13, baseY - peakHeight * 0.63],
+      [cx - width * 0.055, baseY - peakHeight * 0.8],
+      [summitX, topY],
+      [summitX + width * 0.065, baseY - peakHeight * 0.77],
+      [cx + width * 0.14, baseY - peakHeight * 0.59],
+      [cx + width * 0.23, baseY - peakHeight * 0.43],
+      [cx + width * 0.33, baseY - peakHeight * 0.24],
+      [right, baseY],
+    ];
+    return `M ${points.map(([x, y]) => `${fmt(x)} ${fmt(y)}`).join(' L ')} Z`;
+  };
+
+  const shadePath = (
+    cx: number,
+    baseY: number,
+    width: number,
+    peakHeight: number,
+    lean: number,
+  ): string => {
+    const summitX = cx + width * lean;
+    const topY = baseY - peakHeight;
+    const points: [number, number][] = [
+      [summitX, topY],
+      [summitX + width * 0.065, baseY - peakHeight * 0.77],
+      [cx + width * 0.14, baseY - peakHeight * 0.59],
+      [cx + width * 0.23, baseY - peakHeight * 0.43],
+      [cx + width * 0.33, baseY - peakHeight * 0.24],
+      [cx + width / 2, baseY],
+      [summitX, baseY],
+    ];
+    return `M ${points.map(([x, y]) => `${fmt(x)} ${fmt(y)}`).join(' L ')} Z`;
+  };
+
+  const snowPath = (
+    cx: number,
+    baseY: number,
+    width: number,
+    peakHeight: number,
+    lean: number,
+  ): string => {
+    const topY = baseY - peakHeight;
+    const summitX = cx + width * lean;
+    const points: [number, number][] = [
+      [summitX, topY],
+      [summitX + width * 0.06, baseY - peakHeight * 0.77],
+      [summitX + width * 0.105, baseY - peakHeight * 0.64],
+      [summitX + width * 0.055, baseY - peakHeight * 0.6],
+      [summitX + width * 0.01, baseY - peakHeight * 0.65],
+      [summitX - width * 0.03, baseY - peakHeight * 0.59],
+      [summitX - width * 0.075, baseY - peakHeight * 0.64],
+      [summitX - width * 0.05, baseY - peakHeight * 0.8],
+    ];
+    return `M ${points.map(([x, y]) => `${fmt(x)} ${fmt(y)}`).join(' L ')} Z`;
+  };
+
+  const routePoints = (
+    cx: number,
+    baseY: number,
+    width: number,
+    peakHeight: number,
+    lean: number,
+  ): [number, number][] => {
+    const topY = baseY - peakHeight;
+    const summitX = cx + width * lean;
+    return [
+      [cx - width * 0.3, baseY - 8],
+      [cx - width * 0.21, baseY - peakHeight * 0.16],
+      [cx - width * 0.14, baseY - peakHeight * 0.33],
+      [cx - width * 0.08, baseY - peakHeight * 0.51],
+      [summitX - width * 0.035, baseY - peakHeight * 0.7],
+      [summitX - width * 0.008, topY + 8],
+    ];
+  };
+
+  let astroScopeAttribute = '';
+
+  const makeSvg = <K extends keyof SVGElementTagNameMap>(
+    tag: K,
+    attributes: Record<string, string | number>,
+  ): SVGElementTagNameMap[K] => {
+    const element = document.createElementNS(SVG_NS, tag);
+    Object.entries(attributes).forEach(([key, value]) => {
+      element.setAttribute(key, String(value));
+    });
+    if (astroScopeAttribute) {
+      element.setAttribute(astroScopeAttribute, '');
+    }
+    return element;
+  };
+
+  const root = document.querySelector<HTMLElement>('[data-skyline]');
+  const dataElement = document.getElementById('himalayan-skyline-peaks');
+
+  if (root && dataElement?.textContent && !root.dataset.mounted) {
+    root.dataset.mounted = 'true';
+
+    const peaks = JSON.parse(dataElement.textContent) as Record<string, SkylinePeak>;
+    const svg = root.querySelector<SVGSVGElement>('.skyline-svg');
+    const peaksLayer = root.querySelector<SVGGElement>('[data-peaks-layer]');
+    const routesLayer = root.querySelector<SVGGElement>('[data-routes-layer]');
+    const summitsLayer = root.querySelector<SVGGElement>('[data-summits-layer]');
+    const labelsContainer = root.querySelector<HTMLElement>('[data-skyline-labels]');
+    const emptyState = root.querySelector<HTMLElement>('[data-skyline-empty]');
+    const tooltip = root.querySelector<HTMLElement>('[data-skyline-tooltip]');
+    const numberFormat = new Intl.NumberFormat('en-US');
+    astroScopeAttribute =
+      [...root.attributes].find((attribute) =>
+        attribute.name.startsWith('data-astro-cid-'),
+      )?.name ?? '';
+    const applyScope = (element: Element): void => {
+      if (astroScopeAttribute) {
+        element.setAttribute(astroScopeAttribute, '');
+      }
+    };
+
+    let labels: HTMLSpanElement[] = [];
+    let hoveredId = '';
+
+    const staticPeaks = (): SkylinePeak[] => {
+      const ranked = STATIC_PEAK_IDS.map((peakId) => peaks[peakId])
+        .filter((peak): peak is SkylinePeak => Boolean(peak))
+        .sort((a, b) => (b.height ?? 0) - (a.height ?? 0));
+      const order = DISPLAY_ORDER[ranked.length] ?? ranked.map((_, index) => index);
+      return order.map((index) => ranked[index]);
+    };
+
+    const placePeaks = (items: SkylinePeak[]): PlacedPeak[] => {
+      const count = items.length;
+      const xPositions = X_POSITIONS[count] ?? [];
+      const widths = WIDTHS[count] ?? [];
+      const heights = items.map((peak) => peak.height ?? 0);
+      const minHeight = Math.min(...heights);
+      const maxHeight = Math.max(...heights);
+
+      return items.map((peak, index) => {
+        const height = peak.height ?? 0;
+        const x = xPositions[index] ?? 600;
+        const width = widths[index] ?? 280;
+        const lean = count === 1 ? 0 : LEANS[index] ?? 0;
+        const t =
+          count === 1
+            ? 1
+            : (height - minHeight) / (maxHeight - minHeight || 1);
+        const peakHeight = count === 1 ? 360 : 220 + t * 140;
+        const topY = BASE_Y - peakHeight;
+        const summitX = x + width * lean;
+        const route = routePoints(x, BASE_Y, width, peakHeight, lean);
+
+        return {
+          ...peak,
+          x: summitX,
+          width,
+          peakHeight,
+          topY,
+          mountain: mountainPath(x, BASE_Y, width, peakHeight, lean),
+          shade: shadePath(x, BASE_Y, width, peakHeight, lean),
+          snow: snowPath(x, BASE_Y, width, peakHeight, lean),
+          route,
+          routeD: route
+            .map(([px, py], routeIndex) => `${routeIndex === 0 ? 'M' : 'L'} ${fmt(px)} ${fmt(py)}`)
+            .join(' '),
+          tent: `M ${fmt(route[0][0] - 7)} ${fmt(route[0][1] + 2)} L ${fmt(route[0][0])} ${fmt(route[0][1] - 9)} L ${fmt(route[0][0] + 7)} ${fmt(route[0][1] + 2)} Z`,
+          flag: `M ${fmt(summitX)} ${fmt(topY - 1)} l 0 -15 l 11 3.5 l -11 3.5 Z`,
+          labelX: summitX,
+          labelY: topY - 16,
+        };
+      });
+    };
+
+    const positionLabels = (): void => {
+      if (!svg || !labelsContainer) return;
+      const ctm = svg.getScreenCTM();
+      if (!ctm) return;
+
+      const rootRect = root.getBoundingClientRect();
+      const point = svg.createSVGPoint();
+
+      const positioned = labels
+        .map((label) => {
+          const x = Number(label.dataset.x);
+          const y = Number(label.dataset.y);
+          point.x = x;
+          point.y = y;
+          const screen = point.matrixTransform(ctm);
+          const left = screen.x - rootRect.left;
+          const top = screen.y - rootRect.top;
+          const width = label.offsetWidth;
+          const height = label.offsetHeight;
+          const within =
+            left - width / 2 > 6 &&
+            left + width / 2 < rootRect.width - 6 &&
+            top - height > 4 &&
+            top < rootRect.height - 6;
+
+          label.style.left = `${left}px`;
+          label.style.top = `${top}px`;
+
+          return { label, left, width, within };
+        })
+        .sort((a, b) => a.left - b.left);
+
+      let lastRight = -Infinity;
+      positioned.forEach((item) => {
+        const visible =
+          item.within && item.left - item.width / 2 > lastRight + 8;
+        if (visible) lastRight = item.left + item.width / 2;
+        item.label.dataset.hidden = visible ? 'false' : 'true';
+      });
+    };
+
+    const hideTooltip = (): void => {
+      if (tooltip) tooltip.hidden = true;
+    };
+
+    const showTooltip = (peakId: string, clientX: number, clientY: number): void => {
+      const peak = peaks[peakId];
+      if (!peak || !tooltip) return;
+
+      const title = `${peak.name} · ${
+        peak.height == null ? '—' : `${numberFormat.format(peak.height)} m`
+      }`;
+      const subtitle = peak.firstAscentYear
+        ? `First ascent ${peak.firstAscentYear}${
+            peak.firstAscentCountry ? ` · ${peak.firstAscentCountry}` : ''
+          }`
+        : 'Not yet climbed';
+
+      renderTooltip(tooltip, title, subtitle, [
+        ['Expeditions', numberFormat.format(peak.expeditions)],
+        ['Summit success', `${peak.successRate.toFixed(1)}%`],
+        ['Deaths', numberFormat.format(peak.memberDeaths)],
+      ]);
+
+      tooltip.hidden = false;
+      const rootRect = root.getBoundingClientRect();
+      const tooltipRect = tooltip.getBoundingClientRect();
+      const margin = 10;
+      const left = Math.min(
+        Math.max(clientX - rootRect.left, margin),
+        rootRect.width - tooltipRect.width - margin,
+      );
+      const top = Math.min(
+        Math.max(clientY - rootRect.top - tooltipRect.height - 14, margin),
+        rootRect.height - tooltipRect.height - margin,
+      );
+
+      tooltip.style.left = `${left}px`;
+      tooltip.style.top = `${top}px`;
+    };
+
+    const setHovered = (peakId: string): void => {
+      hoveredId = peakId;
+      root.querySelectorAll<HTMLElement>('[data-peak-group]').forEach((group) => {
+        group.dataset.hover =
+          group.getAttribute('data-peak-group') === peakId ? 'true' : 'false';
+      });
+      labels.forEach((label) => {
+        label.dataset.hover =
+          label.dataset.labelFor === peakId ? 'true' : 'false';
+      });
+    };
+
+    const render = (): void => {
+      if (!peaksLayer || !routesLayer || !summitsLayer || !labelsContainer) return;
+
+      const items = placePeaks(staticPeaks());
+
+      peaksLayer.replaceChildren();
+      routesLayer.replaceChildren();
+      summitsLayer.replaceChildren();
+      labelsContainer.replaceChildren();
+      labels = [];
+
+      if (items.length === 0) {
+        if (emptyState) emptyState.hidden = false;
+        if (tooltip) tooltip.hidden = true;
+        return;
+      }
+      if (emptyState) emptyState.hidden = true;
+
+      items.forEach((peak) => {
+        const peakGroup = makeSvg('g', {
+          class: 'peak',
+          'data-peak-id': peak.id,
+          'data-peak-group': peak.id,
+        });
+        peakGroup.append(
+          makeSvg('path', {
+            class: 'peak-face',
+            d: peak.mountain,
+            fill: 'url(#skyline-face)',
+            stroke: '#0b1a2c',
+            'stroke-width': '1',
+          }),
+          makeSvg('path', {
+            class: 'peak-shade',
+            d: peak.shade,
+            fill: 'url(#skyline-shade)',
+          }),
+          makeSvg('path', {
+            class: 'peak-snow',
+            d: peak.snow,
+            fill: 'url(#skyline-snow)',
+            opacity: '0.92',
+          }),
+        );
+        peaksLayer.append(peakGroup);
+
+        const routeGroup = makeSvg('g', {
+          class: 'route',
+          'data-route-for': peak.id,
+        });
+        routeGroup.append(
+          makeSvg('path', {
+            class: 'route-line',
+            d: peak.routeD,
+            filter: 'url(#skyline-glow)',
+          }),
+          makeSvg('path', { class: 'route-tent', d: peak.tent }),
+        );
+        peak.route.slice(1).forEach(([x, y]) => {
+          routeGroup.append(
+            makeSvg('circle', { class: 'route-dot', cx: x, cy: y, r: '2.1' }),
+          );
+        });
+        routesLayer.append(routeGroup);
+
+        const summitGroup = makeSvg('g', {
+          class: 'summit',
+          'data-summit-for': peak.id,
+        });
+        summitGroup.append(
+          makeSvg('circle', {
+            class: 'summit-halo',
+            cx: peak.x,
+            cy: peak.topY,
+            r: '11',
+          }),
+          makeSvg('circle', {
+            class: 'summit-dot',
+            cx: peak.x,
+            cy: peak.topY,
+            r: '4',
+          }),
+          makeSvg('path', { class: 'summit-flag', d: peak.flag }),
+        );
+        summitsLayer.append(summitGroup);
+
+        const label = document.createElement('span');
+        label.className = 'skyline-label';
+        applyScope(label);
+        label.dataset.peakId = peak.id;
+        label.dataset.labelFor = peak.id;
+        label.dataset.x = String(peak.labelX);
+        label.dataset.y = String(peak.labelY);
+
+        const name = document.createElement('span');
+        name.className = 'label-name';
+        name.textContent = peak.name;
+        applyScope(name);
+
+        const height = document.createElement('span');
+        height.className = 'label-height';
+        height.textContent = `${numberFormat.format(peak.height ?? 0)} m`;
+        applyScope(height);
+
+        label.append(name, height);
+        labelsContainer.append(label);
+      });
+
+      labels = [
+        ...labelsContainer.querySelectorAll<HTMLSpanElement>('[data-label-for]'),
+      ];
+      positionLabels();
+    };
+
+    root.addEventListener('pointerover', (event) => {
+      const target = (event.target as Element).closest<HTMLElement>('[data-peak-id]');
+      if (!target) return;
+      const peakId = target.dataset.peakId;
+      if (!peakId || !peaks[peakId]) return;
+      setHovered(peakId);
+      showTooltip(peakId, event.clientX, event.clientY);
+    });
+
+    root.addEventListener('pointermove', (event) => {
+      if (!hoveredId) return;
+      showTooltip(hoveredId, event.clientX, event.clientY);
+    });
+
+    root.addEventListener('pointerout', (event) => {
+      const target = (event.target as Element).closest<HTMLElement>('[data-peak-id]');
+      if (!target) return;
+      const related = (event as PointerEvent).relatedTarget as Element | null;
+      if (related?.closest?.('[data-peak-id]')) return;
+      setHovered('');
+      hideTooltip();
+    });
+
+    const resizeObserver = new ResizeObserver(positionLabels);
+    resizeObserver.observe(root);
+    window.addEventListener('load', positionLabels);
+    void document.fonts?.ready.then(positionLabels);
+
+    render();
+  }
+</script>
