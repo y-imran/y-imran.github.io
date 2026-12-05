@@ -54,7 +54,7 @@ const cards = [
 ];
 ---
 
-<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
+<div class="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5" data-kpi-strip>
   {cards.map((card) => <KpiCard {...card} />)}
 </div>
 
@@ -80,7 +80,7 @@ const cards = [
   };
 
   const dataElement = document.getElementById('himalayan-kpi-data');
-  const kpiRoot = document.querySelector<HTMLElement>('[data-kpi]')?.closest('section');
+  const kpiRoot = document.querySelector<HTMLElement>('[data-kpi-strip]');
 
   if (dataElement?.textContent && kpiRoot && !kpiRoot.dataset.mounted) {
     kpiRoot.dataset.mounted = 'true';
