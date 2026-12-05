@@ -50,11 +50,31 @@ const roleIndexJson = JSON.stringify(roleIndex).replace(/</g, '\\u003c');
         <h1 class="text-lg font-semibold leading-snug text-white-2">
           Who climbs the Himalaya — and who comes back?
         </h1>
-        <span class="text-[length:var(--fs-8)] font-light text-light-gray-70">
-          {years.min}–{years.max} · {formatNumber(totals.expeditions)} expeditions ·
-          {formatNumber(totals.members)} climbers
-        </span>
       </header>
+
+      <div
+        class="mb-3 max-w-3xl text-[length:var(--fs-6)] font-light leading-relaxed text-light-gray-70"
+      >
+        <p>
+          Between <strong class="font-semibold text-white-2">{years.min}</strong> and{' '}
+          <strong class="font-semibold text-white-2">{years.max}</strong>,{' '}
+          <strong class="font-semibold text-white-2"
+            >{formatNumber(totals.expeditions)} expeditions</strong
+          >
+          set out for{' '}
+          <strong class="font-semibold text-white-2"
+            >{formatNumber(totals.peaks)} Himalayan peaks</strong
+          >.{' '}
+          <strong class="font-semibold text-white-2"
+            >{formatNumber(totals.members)} climbers</strong
+          >
+          took part, {formatNumber(totals.successfulExpeditions)} expeditions reached a summit, and{' '}
+          <strong class="font-semibold text-white-2"
+            >{formatNumber(totals.memberDeaths)} people</strong
+          >
+          did not come home.
+        </p>
+      </div>
 
       <div class="embed-kpis">
         <KpiStrip totals={totals} years={years} />
