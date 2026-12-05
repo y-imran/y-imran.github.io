@@ -8,7 +8,8 @@ import containersFlags from '@assets/portfolio/containers_flags.png'
 import launchExplorer from '@assets/portfolio/launch_explorer.png'
 import parkinsonsDisease from '@assets/portfolio/parkinsons_disease.png'
 import bloomYear from '@assets/portfolio/bloom_year.png';
-import moreCowbell from '@assets/portfolio/more_cowbell.png'
+import moreCowbell from '@assets/portfolio/more_cowbell.png';
+import himalayanascent from '@assets/portfolio/himalayan_ascent.png'
 
 export enum PortfolioCategory {
   TABLEAU = 'Tableau',
@@ -48,6 +49,12 @@ const portfolios: Portfolio[] = [
     url: 'https://public.tableau.com/app/profile/yusra.imran/viz/OneKlankataTime/Dashboard1#1'
   },
   {
+    image: himalayanascent,
+    title: "Makeover Monday W48 2026: The Himalayan Ascent",
+    category: PortfolioCategory.TABLEAU,
+    url: 'https://public.tableau.com/app/profile/yusra.imran/viz/TheHimalayanAscent/HimalayanExpeditions#1'
+  },
+  {
     image: sydneyForest,
     title: "Real trees data: The living forest of Sydney, Australia",
     category: PortfolioCategory.TABLEAU,
@@ -58,7 +65,7 @@ const portfolios: Portfolio[] = [
     title: "Business dashboard: Superstore executive performance",
     category: PortfolioCategory.TABLEAU,
     url: 'https://public.tableau.com/app/profile/yusra.imran/viz/SuperstoreExecutivePerformanceDashboard_17779194205120/Dashboard1'
-  }, 
+  },
   {
     image: patientDashboard,
     title: "Healthcare fake data: Laboratory management system",
