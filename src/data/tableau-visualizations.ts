@@ -21,7 +21,8 @@ import waffleChart from '@assets/portfolio/waffle_chart.png';
 import yearlyEvents from '@assets/portfolio/yearly_events.png';
 import bloomYear from '@assets/portfolio/bloom_year.png';
 import globalPopulation from '@assets/portfolio/global_population.png';
-import moreCowbell from '@assets/portfolio/more_cowbell.png'
+import moreCowbell from '@assets/portfolio/more_cowbell.png';
+import himalayanascent from '@assets/portfolio/himalayan_ascent.png'
 
 export interface TableauVisualization {
   id: string;
@@ -33,6 +34,14 @@ export interface TableauVisualization {
 }
 
 export const tableauVisualizations: TableauVisualization[] = [
+  {
+    id: 'himalayan-ascent',
+    publishedDate: '2026-12-05',
+    title: "The Himalayan Ascent",
+    tableauUrl: 'https://public.tableau.com/app/profile/yusra.imran/viz/TheHimalayanAscent/HimalayanExpeditions#1',
+    thumbnail: himalayanascent
+  },
+  
   {
     id: 'more-cowbell',
     publishedDate: '2026-10-09',
