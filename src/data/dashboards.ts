@@ -2,6 +2,7 @@ import type { ImageMetadata } from 'astro';
 
 import globalPopulationAnalytics from '@assets/dashboard/global-population-analytics.png';
 import himalayanExpeditionsThumbnail from '@assets/dashboard/himalayan-expeditions.png';
+import votdHallOfFame from '@assets/dashboard/votd-hall-of-fame.png';
 
 export interface Dashboard {
   title: string;
@@ -26,6 +27,14 @@ const dashboards: Dashboard[] = [
     competition: 'Makeover Monday',
     url: '/dashboard/makeover-monday/2026/w48/himalayan-expeditions/',
     thumbnail: himalayanExpeditionsThumbnail,
+  },
+  {
+    title: 'The VOTD Hall of Fame',
+    description:
+      'Celebrating the creators, ideas and visualizations recognized as Tableau’s Viz of the Day.',
+    competition: 'VOTD',
+    url: '/dashboard/viz-of-the-day/',
+    thumbnail: votdHallOfFame,
   },
 ];
 

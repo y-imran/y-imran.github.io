@@ -1,3 +1,25 @@
+# Yusra Imran — Portfolio
+
+Astro-powered personal site for dashboards, blog posts and data-storytelling projects.
+
+## Featured: The VOTD Hall of Fame
+
+An independent recognition platform for Tableau's Viz of the Day, live at
+[`/dashboard/viz-of-the-day/`](https://y-imran.github.io/dashboard/viz-of-the-day/).
+
+It is a standalone editorial experience — not a conventional BI dashboard — with a latest-honoree
+spotlight, an engagement-filtered top-three achievements leaderboard, a searchable/filterable
+collection and a month/year archive. Every metric is derived from
+`src/data/viz_of_the_day.json`.
+
+Open it from **Dashboards → VOTD** (the dashboard tabs are All, Makeover Monday and VOTD).
+
+- Full documentation: [`docs/votd-hall-of-fame.md`](docs/votd-hall-of-fame.md)
+- Data validation: `npm run validate:votd`
+- Thumbnail mirroring: `npm run fetch:thumbnails`
+
+---
+
 # Astro Starter Kit: Minimal
 
 ```sh
@@ -33,8 +55,10 @@ All commands are run from the root of the project, from a terminal:
 | :------------------------ | :----------------------------------------------- |
 | `npm install`             | Installs dependencies                            |
 | `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
+| `npm run build`           | Builds the site to `./dist/` (mirrors VOTD thumbnails first) |
+| `npm run preview`         | Preview your build locally                       |
+| `npm run validate:votd`   | Verifies the VOTD dataset against the brief's benchmarks |
+| `npm run fetch:thumbnails`| Mirrors VOTD thumbnails into `public/images/votd-thumbnails/` |
 | `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
 

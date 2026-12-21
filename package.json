@@ -7,9 +7,12 @@
   },
   "scripts": {
     "dev": "astro dev",
+    "prebuild": "node scripts/fetch-votd-thumbnails.mjs",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "fetch:thumbnails": "node scripts/fetch-votd-thumbnails.mjs",
+    "validate:votd": "node --experimental-strip-types scripts/validate-votd.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
@@ -19,6 +22,7 @@
     "astro": "^7.3.2",
     "d3": "^7.9.0",
     "iso-3166-1": "^2.1.1",
+    "lucide": "^1.92.0",
     "tailwindcss": "^4.3.3",
     "three": "^0.186.1",
     "topojson-client": "^3.1.0",

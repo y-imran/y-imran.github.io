@@ -1,0 +1,562 @@
+---
+import VotdLayout from '@src/layouts/VotdLayout.astro';
+import { getVotdDataset, type VotdRecord } from '@data/votd';
+import { engagementMetrics, topEngagement } from '@data/votd-metrics';
+
+const { records, latest, aggregates } = getVotdDataset();
+
+const pageSize = 6;
+
+const numberFormatter = new Intl.NumberFormat('en-US');
+const dateFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'short',
+  day: 'numeric',
+  year: 'numeric',
+  timeZone: 'UTC',
+});
+const monthFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
+  timeZone: 'UTC',
+});
+
+const toUtcDate = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
+const formatNumber = (value: number | null) =>
+  value === null ? '—' : numberFormatter.format(value);
+const formatSigned = (value: number | null) => {
+  if (value === null) return '—';
+  return value > 0 ? `+${numberFormatter.format(value)}` : numberFormatter.format(value);
+};
+const formatDate = (isoDate: string) => dateFormatter.format(toUtcDate(isoDate));
+const formatShortDate = (isoDate: string) =>
+  shortDateFormatter.format(toUtcDate(isoDate)).toUpperCase();
+
+const profileUrl = (record: VotdRecord) =>
+  `https://public.tableau.com/app/profile/${encodeURIComponent(record.authorProfile)}`;
+
+/*
+ * Standout Achievements are ranked from the snapshot model, never picked by
+ * hand. Every engagement measure is shown on the page with its own heading:
+ * top three honorees for each, plus the full view-growth timeline in the
+ * "Most View Growth" block. Ties are broken in `topEngagement`.
+ */
+const formatEngagementValue = (
+  metric: (typeof engagementMetrics)[number],
+  value: number | null,
+) => (metric.signed ? formatSigned(value) : formatNumber(value));
+
+/* Archive index: grouped by year, then by capture month. */
+interface ArchiveMonth {
+  key: string;
+  label: string;
+  count: number;
+}
+interface ArchiveYear {
+  year: string;
+  count: number;
+  months: ArchiveMonth[];
+}
+
+const monthIndex = new Map<string, ArchiveMonth>();
+for (const record of records) {
+  const [year, month] = record.curatedAt.split('-');
+  if (!year || !month) continue;
+  const key = `${year}-${month}`;
+  const existing = monthIndex.get(key);
+  if (existing) {
+    existing.count += 1;
+  } else {
+    monthIndex.set(key, {
+      key,
+      label: monthFormatter.format(toUtcDate(`${key}-01`)),
+      count: 1,
+    });
+  }
+}
+
+const archiveYears: ArchiveYear[] = [];
+for (const month of [...monthIndex.values()].sort((a, b) => b.key.localeCompare(a.key))) {
+  const year = month.key.slice(0, 4);
+  const bucket = archiveYears.find((entry) => entry.year === year);
+  if (bucket) {
+    bucket.count += month.count;
+    bucket.months.push(month);
+  } else {
+    archiveYears.push({ year, count: month.count, months: [month] });
+  }
+}
+
+const archiveYear = aggregates.latestCuratedAt
+  ? aggregates.latestCuratedAt.slice(0, 4)
+  : '';
+const nextArchiveYear = archiveYear ? String(Number(archiveYear) + 1) : '';
+
+const captureWindow =
+  aggregates.earliestCuratedAt && aggregates.latestCuratedAt
+    ? `${formatShortDate(aggregates.earliestCuratedAt)} – ${formatShortDate(aggregates.latestCuratedAt)}`
+    : '—';
+
+const payload = {
+  records,
+  pageSize,
+  externalDataUrl: (
+    (import.meta.env as unknown as Record<string, string | undefined>)
+      .PUBLIC_VOTD_DATA_URL ?? ''
+  ).trim(),
+};
+
+const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
+---
+
+<VotdLayout
+  title="The VOTD Hall of Fame — Celebrating Tableau's Viz of the Day"
+  description="An independent archive celebrating the creators, ideas and visualizations recognized as Tableau's Viz of the Day."
+>
+  <div class="votd-shell" id="top">
+    <header class="votd-topbar">
+      <div class="votd-container votd-topbar__inner">
+        <a class="votd-brand" href="#top">
+          <span class="votd-brand__mark" aria-hidden="true">
+            <i data-lucide="trophy"></i>
+          </span>
+          <span>
+            <span class="votd-brand__name">The VOTD Hall of Fame</span>
+            <span class="votd-brand__sub">Celebrating Data Storytelling</span>
+          </span>
+        </a>
+
+        <nav class="votd-topnav" aria-label="VOTD Hall of Fame sections">
+          <a class="votd-topnav__link" href="#awards">Awards</a>
+          <a class="votd-topnav__link" href="#growth">Growth</a>
+          <a class="votd-topnav__link" href="#collection">Honorees</a>
+          <a class="votd-topnav__link" href="#archive">Archive</a>
+          <a class="votd-topnav__back" href="/">
+            Portfolio
+            <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- Hero -->
+      <section class="votd-hero" aria-labelledby="votd-title">
+        <div class="votd-container">
+          <p class="votd-eyebrow">The Tableau Community Archive</p>
+
+          <span class="votd-hero__trophy" aria-hidden="true">
+            <i data-lucide="trophy"></i>
+          </span>
+
+          <h1 class="votd-hero__title" id="votd-title">
+            The VOTD
+            <em>Hall of Fame</em>
+          </h1>
+
+          <p class="votd-hero__subtitle">
+            A celebration of the creators, ideas and visualizations recognized as
+            Tableau&rsquo;s Viz of the Day.
+          </p>
+
+          <div class="votd-hero__tags" aria-label="What this archive celebrates">
+            <span class="votd-hero__tag">Creator Spotlight</span>
+            <span class="votd-hero__tag">Community Love</span>
+            <span class="votd-hero__tag">Viz Achievements</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Latest honoree -->
+      <section class="votd-section" id="spotlight" aria-labelledby="spotlight-heading">
+        <div class="votd-container">
+          <div class="votd-section__head votd-reveal">
+            <div>
+              <p class="votd-section__eyebrow">Latest Honoree</p>
+              <h2 class="votd-section__title" id="spotlight-heading">The Newest Inductee</h2>
+            </div>
+            <p class="votd-section__desc">
+              The most recently curated Viz of the Day, selected automatically by its
+              feature date.
+            </p>
+          </div>
+
+          <article class="votd-spotlight votd-reveal">
+            <div class="votd-spotlight__media">
+              <img
+                src={latest.imageUrl}
+                alt={`Viz of the Day by ${latest.authorName}, curated ${formatDate(latest.curatedAt)}`}
+                width="800"
+                height="450"
+                loading="eager"
+                fetchpriority="high"
+                data-votd-img
+              />
+              <span class="votd-spotlight__badge">
+                <i data-lucide="trophy" aria-hidden="true"></i>
+                Viz of the Day
+              </span>
+            </div>
+
+            <div class="votd-spotlight__content">
+              <p class="votd-spotlight__date">Featured {formatDate(latest.curatedAt)}</p>
+              <h3 class="votd-spotlight__title">{latest.title}</h3>
+              <p class="votd-spotlight__creator">{latest.authorName}</p>
+
+              <div class="votd-spotlight__stats">
+                <div class="votd-spotlight__stat">
+                  <span class="value">{formatNumber(latest.lastViews)}</span>
+                  <span class="label">Latest Views</span>
+                </div>
+                <div class="votd-spotlight__stat">
+                  <span class="value">{formatNumber(latest.lastFavorites)}</span>
+                  <span class="label">Latest Favorites</span>
+                </div>
+              </div>
+
+              <div class="votd-spotlight__actions">
+                <a
+                  class="votd-btn votd-btn--gold"
+                  href={latest.vizUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Explore Visualization
+                  <i data-lucide="external-link" aria-hidden="true"></i>
+                </a>
+                <a
+                  class="votd-btn votd-btn--outline"
+                  href={profileUrl(latest)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Creator Profile
+                  <i data-lucide="user-round" aria-hidden="true"></i>
+                </a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Awards stage: top three by engagement -->
+      <section class="votd-section" id="awards" aria-labelledby="awards-heading">
+        <div class="votd-container">
+          <div class="votd-section__head votd-reveal">
+            <div>
+              <p class="votd-section__eyebrow">The Awards Stage</p>
+              <h2 class="votd-section__title" id="awards-heading">Standout Achievements</h2>
+            </div>
+            <p class="votd-section__desc">
+              Every engagement measure, ranked. The top three honorees for each achievement,
+              taken straight from the snapshot data.
+            </p>
+          </div>
+
+          <div class="votd-achievements">
+            {engagementMetrics
+              .filter((metric) => metric.key !== 'viewGrowth')
+              .map((metric) => (
+                <section
+                  class="votd-achievement votd-reveal"
+                  aria-labelledby={`award-${metric.key}`}
+                >
+                  <header class="votd-achievement__head">
+                    <span class="votd-achievement__icon" aria-hidden="true">
+                      <i data-lucide={metric.icon}></i>
+                    </span>
+                    <div class="votd-achievement__copy">
+                      <h3 class="votd-achievement__title" id={`award-${metric.key}`}>
+                        {metric.label}
+                      </h3>
+                      <p class="votd-achievement__desc">{metric.caption}</p>
+                    </div>
+                  </header>
+                  <div class="votd-awards">
+                    {topEngagement(records, metric).map((record, index) => (
+                      <article
+                        class:list={['votd-award', index === 0 && 'votd-award--leader']}
+                      >
+                        <div class="votd-award__top">
+                          <span class="votd-award__num" aria-hidden="true">
+                            {String(index + 1).padStart(2, '0')}
+                          </span>
+                          <span class="votd-award__icon" aria-hidden="true">
+                            <i data-lucide={metric.icon}></i>
+                          </span>
+                        </div>
+                        <h4 class="votd-award__name">{record.title}</h4>
+                        <p class="votd-award__author">{record.authorName}</p>
+                        <p class="votd-award__metric">
+                          {formatEngagementValue(metric, metric.value(record))}
+                        </p>
+                        <p class="votd-award__context">
+                          VOTD &middot; {formatDate(record.curatedAt)}
+                        </p>
+                      </article>
+                    ))}
+                  </div>
+                </section>
+              ))}
+          </div>
+
+          <p class="votd-snapshot-note">
+            <i data-lucide="info" aria-hidden="true"></i>
+            <span>
+              Views and favorites are snapshot totals, not unique visitors. Growth is the
+              difference between the first and latest recorded capture, and measurement
+              periods vary by visualization.
+            </span>
+          </p>
+        </div>
+      </section>
+
+      <!-- View growth timeline -->
+      <section class="votd-section" id="growth" aria-labelledby="growth-heading">
+        <div class="votd-container">
+          <div class="votd-section__head votd-reveal">
+            <div>
+              <p class="votd-section__eyebrow">The Long View</p>
+              <h2 class="votd-section__title" id="growth-heading">Views After the Feature</h2>
+            </div>
+            <p class="votd-section__desc">
+              Every honoree tracked from the view count it had when it was featured to its
+              latest capture. Scroll sideways for the full range.
+            </p>
+          </div>
+
+          <div
+            class="votd-growth votd-reveal"
+            id="votd-growth-chart"
+            role="region"
+            aria-label="View growth timeline by VOTD feature date"
+          >
+            <noscript>
+              <p class="votd-growth__empty">
+                Enable JavaScript to load the view-growth timeline.
+              </p>
+            </noscript>
+          </div>
+        </div>
+      </section>
+
+      <!-- Honoree collection -->
+      <section class="votd-section" id="collection" aria-labelledby="collection-heading">
+        <div class="votd-container">
+          <div class="votd-section__head votd-reveal">
+            <div>
+              <p class="votd-section__eyebrow">The Honoree Collection</p>
+              <h2 class="votd-section__title" id="collection-heading">Explore Every VOTD</h2>
+            </div>
+            <p class="votd-section__desc">
+              Browse the full archive by creator, achievement or capture month. Every card
+              opens its own snapshot record and Tableau visualization.
+            </p>
+          </div>
+
+          <div class="votd-toolbar">
+            <div class="votd-toolbar__row">
+              <div class="votd-search">
+                <label class="votd-sr-only" for="votd-search">Search honorees</label>
+                <i class="votd-search__icon" data-lucide="search" aria-hidden="true"></i>
+                <input
+                  class="votd-search__input"
+                  id="votd-search"
+                  type="search"
+                  placeholder="Search creators or visualization names..."
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+                <button
+                  class="votd-search__clear"
+                  id="votd-search-clear"
+                  type="button"
+                  aria-label="Clear search"
+                  hidden
+                >
+                  <i data-lucide="x" aria-hidden="true"></i>
+                </button>
+              </div>
+
+              <div class="votd-sort">
+                <label class="votd-sr-only" for="votd-sort">Sort honorees</label>
+                <select class="votd-sort__select" id="votd-sort">
+                  <option value="newest">Newest First</option>
+                  <option value="views">Most Views</option>
+                  <option value="viewGrowth">Most View Growth</option>
+                  <option value="favorites">Most Favorites Gained</option>
+                  <option value="love">Most Loved</option>
+                </select>
+                <i data-lucide="chevron-down" aria-hidden="true"></i>
+              </div>
+            </div>
+
+            <div class="votd-toolbar__row">
+              <div class="votd-filter-group" role="group" aria-label="Filter honorees by achievement">
+                <button class="votd-filter" type="button" data-filter="all" aria-pressed="true">
+                  All Honorees
+                </button>
+                <button class="votd-filter" type="button" data-filter="views" aria-pressed="false">
+                  View Growth
+                </button>
+                <button class="votd-filter" type="button" data-filter="favorites" aria-pressed="false">
+                  Favorites
+                </button>
+                <button class="votd-filter" type="button" data-filter="love" aria-pressed="false">
+                  Love
+                </button>
+              </div>
+
+              <div class="votd-toolbar__meta">
+                <p class="votd-result-count" id="votd-count" role="status" aria-live="polite">
+                  Showing 1–{Math.min(pageSize, records.length)} of {records.length} honorees
+                </p>
+                <span class="votd-active-month" id="votd-active-month" hidden>
+                  <span id="votd-active-month-label"></span>
+                  <button type="button" id="votd-month-clear" aria-label="Clear month filter">
+                    <i data-lucide="x" aria-hidden="true"></i>
+                  </button>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          <div class="votd-grid" id="votd-grid"></div>
+
+          <noscript>
+            <div class="votd-empty">
+              <span class="votd-empty__icon" aria-hidden="true">
+                <i data-lucide="archive"></i>
+              </span>
+              <p class="votd-empty__title">The collection needs JavaScript</p>
+              <p class="votd-empty__text">
+                Enable JavaScript to search, filter and open the snapshot details for each
+                honoree. The awards and spotlight above remain available without it.
+              </p>
+            </div>
+          </noscript>
+
+          <div class="votd-empty" id="votd-empty" hidden>
+            <span class="votd-empty__icon" aria-hidden="true">
+              <i data-lucide="search" id="votd-empty-icon"></i>
+            </span>
+            <p class="votd-empty__title">No honorees found</p>
+            <p class="votd-empty__text" id="votd-empty-text">
+              Try a different creator, visualization name or achievement filter.
+            </p>
+            <button class="votd-btn votd-btn--outline" type="button" id="votd-reset">
+              Reset Filters
+            </button>
+          </div>
+
+          <nav
+            class="votd-pagination"
+            id="votd-pagination"
+            aria-label="Honoree pages"
+            hidden
+          ></nav>
+        </div>
+      </section>
+
+      <!-- Historical archive -->
+      <section class="votd-section" id="archive" aria-labelledby="archive-heading">
+        <div class="votd-container">
+          <div class="votd-section__head votd-reveal">
+            <div>
+              <p class="votd-section__eyebrow">Historical Archive</p>
+              <h2 class="votd-section__title" id="archive-heading">Preserving Every Honour</h2>
+            </div>
+            <p class="votd-section__desc">
+              A permanent record of each feature, organised by capture month and ready for
+              annual collections.
+            </p>
+          </div>
+
+          <div class="votd-archive votd-reveal">
+            <div>
+              <p class="votd-archive__kicker">
+                <i data-lucide="archive" aria-hidden="true"></i>
+                <span id="votd-archive-count">{records.length} Honorees Preserved</span>
+              </p>
+              <h3 class="votd-archive__title">Every feature, kept for the record.</h3>
+              <p class="votd-archive__copy">
+                This archive is structured to grow. Year and month groupings already power the
+                collection filters, so annual editions such as{' '}
+                {archiveYear ? `Best of ${archiveYear}` : 'annual collections'} can be added
+                without redesigning the Hall of Fame.
+              </p>
+
+              <div class="votd-archive__meta">
+                <div>
+                  <span>Capture Window</span>
+                  <strong data-archive-meta="window">{captureWindow}</strong>
+                </div>
+                <div>
+                  <span>Creators Recognized</span>
+                  <strong data-archive-meta="creators">{formatNumber(aggregates.totalCreators)}</strong>
+                </div>
+                <div>
+                  <span>Visualizations</span>
+                  <strong data-archive-meta="vizzes">{formatNumber(aggregates.totalVotds)}</strong>
+                </div>
+              </div>
+            </div>
+
+            <div class="votd-archive__years">
+              {archiveYears.map((year) => (
+                <div class="votd-archive__year-group">
+                  <div class="votd-archive__year-head">
+                    <h3 class="votd-archive__year">{year.year}</h3>
+                    <span class="votd-archive__year-count">
+                      {year.count} {year.count === 1 ? 'feature' : 'features'}
+                    </span>
+                  </div>
+                  <div class="votd-archive__months" role="group" aria-label={`Filter honorees from ${year.year}`}>
+                    {year.months.map((month) => (
+                      <button
+                        class="votd-month"
+                        type="button"
+                        data-month={month.key}
+                        data-month-label={`${month.label} ${year.year}`}
+                        aria-pressed="false"
+                      >
+                        {month.label}
+                        <span class="votd-month__count">{month.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ))}
+              <p class="votd-archive__future">
+                {archiveYear
+                  ? `Future annual collections — Best of ${archiveYear}, Best of ${nextArchiveYear} — will build on this same month-and-year index.`
+                  : 'Future annual collections will build on this same month-and-year index.'}
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="votd-footer">
+      <div class="votd-container">
+        <span class="votd-footer__mark" aria-hidden="true">
+          <i data-lucide="trophy"></i>
+        </span>
+        <p class="votd-footer__line">Celebrating the art of data storytelling.</p>
+        <p class="votd-footer__sub">
+          An independent community archive &middot; Powered by n8n
+        </p>
+      </div>
+    </footer>
+  </div>
+
+  <script is:inline type="application/json" id="votd-data" set:html={serializedPayload}></script>
+  <script>
+    import '@src/scripts/votd-hall-of-fame';
+  </script>
+</VotdLayout>

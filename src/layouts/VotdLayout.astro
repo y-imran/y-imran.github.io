@@ -1,0 +1,31 @@
+---
+import { Font } from 'astro:assets';
+import Head from '@components/ui/common/Head.astro';
+import '@src/styles/main.css';
+import '@src/styles/votd.css';
+
+interface Props {
+  title: string;
+  description: string;
+}
+
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <Head title={title} description={description} />
+    <Font cssVariable="--font-inter" preload />
+    <Font cssVariable="--font-playfair" />
+    <script is:inline>
+      document.documentElement.classList.add('js');
+    </script>
+  </head>
+  <body class="votd-body">
+    <a class="votd-skip-link" href="#collection">
+      Skip to the honoree collection
+    </a>
+    <slot />
+  </body>
+</html>
