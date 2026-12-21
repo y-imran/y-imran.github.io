@@ -27,6 +27,10 @@ jobs:
 
       - name: Build with Astro
         run: npm run build
+        env:
+          # Set in repo Settings → Secrets and variables → Actions → Variables.
+          # Empty/absent = dashboard falls back to the build-time JSON snapshot.
+          PUBLIC_VOTD_DATA_URL: ${{ vars.PUBLIC_VOTD_DATA_URL }}
 
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,66 @@
+{
+  "name": "VOTD Live Feed",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "votd-live",
+        "responseMode": "lastNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "00000000-0000-0000-0000-000000000001",
+      "name": "Dashboard Request",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [-220, 0],
+      "webhookId": "00000000-0000-0000-0000-000000000099"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": { "__rl": true, "mode": "name", "value": "viz_of_the_day" },
+        "matchType": "anyCondition",
+        "filters": {
+          "conditions": [
+            { "keyName": "id", "condition": "isNotEmpty" }
+          ]
+        },
+        "returnAll": true,
+        "orderBy": true,
+        "orderByColumn": "curated_at",
+        "orderByDirection": "ASC",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000002",
+      "name": "Read VOTD Rows",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [0, 0]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "records",
+        "include": "allFields",
+        "options": {}
+      },
+      "id": "00000000-0000-0000-0000-000000000003",
+      "name": "Wrap as Records",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [220, 0]
+    }
+  ],
+  "connections": {
+    "Dashboard Request": {
+      "main": [[{ "node": "Read VOTD Rows", "type": "main", "index": 0 }]]
+    },
+    "Read VOTD Rows": {
+      "main": [[{ "node": "Wrap as Records", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
