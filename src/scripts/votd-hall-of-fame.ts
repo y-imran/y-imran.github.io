@@ -22,6 +22,9 @@ import {
 import {
   buildGrowthTimeline,
   countTicks,
+  engagementMetrics,
+  topEngagement,
+  type EngagementMetric,
   type GrowthDay,
 } from '../data/votd-metrics';
 import { humanizeSlug } from '../data/votd-titles';
@@ -59,12 +62,6 @@ interface VotdRecord {
   nominateGrowth: number | null;
   sadGrowth: number | null;
   totalReactionGrowth: number | null;
-}
-
-interface Payload {
-  records: VotdRecord[];
-  pageSize?: number;
-  externalDataUrl?: string;
 }
 
 type FilterKey = 'all' | 'views' | 'favorites' | 'love';
@@ -230,11 +227,12 @@ function difference(initial: number | null, latest: number | null): number | nul
 }
 
 /**
- * Accepts either the build-time payload, an external JSON response using the
- * documented camelCase shape, or a raw n8n data-table row (snake_case columns
- * such as `initial_view_count`, `workbook_repo_url`).
- * Derived metrics are recomputed when absent so the feed only needs to supply
- * the raw snapshot fields.
+ * Build the dashboard in the browser from the live n8n feed.
+ *
+ * Accepts either the documented camelCase record shape or a raw n8n
+ * data-table row (snake_case columns such as `initial_view_count`,
+ * `workbook_repo_url`). Derived metrics are recomputed when absent so the
+ * feed only needs to supply the raw snapshot fields.
  */
 function normaliseRecord(value: unknown): VotdRecord | null {
   if (typeof value !== 'object' || value === null) return null;
@@ -327,50 +325,61 @@ function normaliseRecords(value: unknown): VotdRecord[] {
 }
 
 /*------------------------------------------------------------------*\
-  #INITIAL PAYLOAD
+  #LIVE FEED
 \*------------------------------------------------------------------*/
 
-function readEmbeddedPayload(): Payload | null {
-  const node = document.getElementById('votd-data');
-  if (!node?.textContent) return null;
-  try {
-    return JSON.parse(node.textContent) as Payload;
-  } catch {
-    return null;
+const FEED_URL = ((globalThis as { VOTD_FEED_URL?: string }).VOTD_FEED_URL ?? '').trim();
+
+const PAGE_SIZE = 6;
+let bound = false;
+
+/** Fetch the n8n feed and normalise its rows. Throws on transport problems. */
+async function loadFeed(): Promise<VotdRecord[]> {
+  const response = await fetch(FEED_URL, {
+    headers: { Accept: 'application/json' },
+    cache: 'no-cache',
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
   }
+  const json: unknown = await response.json();
+  const candidate = Array.isArray(json) ? json : (json as { records?: unknown })?.records;
+  return normaliseRecords(candidate);
 }
 
-interface ResolvedPayload {
-  records: VotdRecord[];
-  external: boolean;
-}
+function renderFeedError(reason: 'not-configured' | 'unavailable'): void {
+  const status = document.getElementById('votd-feed-status');
+  if (!status) return;
 
-async function resolvePayload(payload: Payload): Promise<ResolvedPayload> {
-  const embedded = normaliseRecords(payload.records);
-  const externalUrl = (payload.externalDataUrl ?? '').trim();
+  status.hidden = false;
+  status.setAttribute('role', 'alert');
+  status.innerHTML = `
+    <p class="votd-feed-status__text">${
+      reason === 'not-configured'
+        ? 'The live data feed is not configured for this deployment. Set PUBLIC_VOTD_DATA_URL at build time so the dashboard can load the honorees from n8n.'
+        : 'The live data feed could not be reached. The Hall of Fame loads every metric from n8n directly in your browser — check your connection and try again.'
+    }</p>
+    <button class="votd-btn votd-btn--outline" type="button" id="votd-feed-retry" data-feed-retry>
+      Retry Now
+      <i data-lucide="refresh-cw" aria-hidden="true"></i>
+    </button>`;
+  refreshIcons();
 
-  if (!externalUrl) return { records: embedded, external: false };
-
-  try {
-    const response = await fetch(externalUrl, {
-      headers: { Accept: 'application/json' },
-      cache: 'no-cache',
-    });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+  status.querySelector('[data-feed-retry]')?.addEventListener('click', () => {
+    const button = status.querySelector<HTMLButtonElement>('[data-feed-retry]');
+    if (button) {
+      button.disabled = true;
+      button.textContent = 'Retrying…';
     }
-    const json: unknown = await response.json();
-    const candidate = Array.isArray(json)
-      ? json
-      : (json as { records?: unknown })?.records;
-    const external = normaliseRecords(candidate);
-    if (external.length > 0) return { records: external, external: true };
-    console.warn('[VOTD] External JSON contained no usable records; using build-time CSV.');
-  } catch (error) {
-    console.warn('[VOTD] External JSON unavailable; using build-time CSV.', error);
-  }
+    void boot();
+  });
+}
 
-  return { records: embedded, external: false };
+function hideFeedError(): void {
+  const status = document.getElementById('votd-feed-status');
+  if (!status) return;
+  status.hidden = true;
+  status.innerHTML = '';
 }
 
 /*------------------------------------------------------------------*\
@@ -626,7 +635,7 @@ function attachImageFallbacks(root: ParentNode) {
       () => {
         if (image.src.startsWith('data:image/svg+xml')) return;
         image.src = FALLBACK_IMAGE;
-        image.closest('.votd-card__media')?.classList.add('is-fallback');
+        image.closest('.votd-card__media, .votd-spotlight__media')?.classList.add('is-fallback');
       },
       { once: true },
     );
@@ -774,9 +783,8 @@ function renderPagination(total: number) {
   refreshIcons();
 }
 /*------------------------------------------------------------------*\
-  #EXTERNAL JSON HYDRATION
-  When PUBLIC_VOTD_DATA_URL is configured, the whole dashboard is
-  refreshed from that feed — not just the collection.
+  #CLIENT DASHBOARD BUILD
+  The whole dashboard is rendered in the browser from the live n8n feed.
 \*------------------------------------------------------------------*/
 
 function sumBy(
@@ -819,6 +827,105 @@ function computeAggregates(records: VotdRecord[]) {
 
 function latestRecord(records: VotdRecord[]): VotdRecord | null {
   return records.length > 0 ? [...records].sort(comparator('newest'))[0] : null;
+}
+
+/** The "Newest Inductee" card, fully client-rendered. */
+function renderSpotlight(latest: VotdRecord): string {
+  const profile = profileUrl(latest);
+  const imageUrl = safeHttpUrl(latest.imageUrl || latest.thumbnailUrl) || FALLBACK_IMAGE;
+  const vizUrl = safeHttpUrl(latest.vizUrl);
+  const vizAction = vizUrl
+    ? `<a
+              class="votd-btn votd-btn--gold"
+              href="${escapeHtml(vizUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Explore Visualization
+              <i data-lucide="external-link" aria-hidden="true"></i>
+            </a>`
+    : `<button class="votd-btn votd-btn--gold" type="button" disabled>
+              Link unavailable
+            </button>`;
+
+  return `
+    <div class="votd-spotlight__media">
+      <img
+        src="${escapeHtml(imageUrl)}"
+        alt="Viz of the Day by ${escapeHtml(latest.authorName)}, curated ${formatLongDate(latest.curatedAt)}"
+        width="800"
+        height="450"
+        loading="eager"
+        fetchpriority="high"
+        data-votd-img
+      />
+      <span class="votd-spotlight__badge">
+        <i data-lucide="trophy" aria-hidden="true"></i>
+        Viz of the Day
+      </span>
+    </div>
+
+    <div class="votd-spotlight__content">
+      <p class="votd-spotlight__date">Featured ${formatLongDate(latest.curatedAt)}</p>
+      <h3 class="votd-spotlight__title">${escapeHtml(latest.title)}</h3>
+      <p class="votd-spotlight__creator">${escapeHtml(latest.authorName)}</p>
+
+      <div class="votd-spotlight__stats">
+        <div class="votd-spotlight__stat">
+          <span class="value">${formatNumber(latest.lastViews)}</span>
+          <span class="label">Latest Views</span>
+        </div>
+        <div class="votd-spotlight__stat">
+          <span class="value">${formatNumber(latest.lastFavorites)}</span>
+          <span class="label">Latest Favorites</span>
+        </div>
+      </div>
+
+      <div class="votd-spotlight__actions">
+        ${vizAction}
+        <a
+          class="votd-btn votd-btn--outline"
+          href="${escapeHtml(profile)}"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Creator Profile
+          <i data-lucide="user-round" aria-hidden="true"></i>
+        </a>
+      </div>
+    </div>`;
+}
+
+/** Top-three honoree cards for one engagement measure. */
+function awardCardMarkup(metric: EngagementMetric, record: VotdRecord, index: number): string {
+  const value = metric.value(record);
+  const text = metric.signed ? formatSigned(value) : formatNumber(value);
+
+  return `
+    <article class="votd-award${index === 0 ? ' votd-award--leader' : ''}">
+      <div class="votd-award__top">
+        <span class="votd-award__num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+        <span class="votd-award__icon" aria-hidden="true">
+          <i data-lucide="${metric.icon}"></i>
+        </span>
+      </div>
+      <h4 class="votd-award__name">${escapeHtml(record.title)}</h4>
+      <p class="votd-award__author">${escapeHtml(record.authorName)}</p>
+      <p class="votd-award__metric">${text}</p>
+      <p class="votd-award__context">VOTD &middot; ${formatLongDate(record.curatedAt)}</p>
+    </article>`;
+}
+
+/** Fill the skeleton card slots of each Standout Achievements block. */
+function renderAwards(records: VotdRecord[]): void {
+  for (const metric of engagementMetrics) {
+    if (metric.key === 'viewGrowth') continue;
+    const slot = document.querySelector<HTMLElement>(`[data-award-metric="${metric.key}"]`);
+    if (!slot) continue;
+    slot.innerHTML = topEngagement(records, metric)
+      .map((record, index) => awardCardMarkup(metric, record, index))
+      .join('');
+  }
 }
 
 function archiveGroups(records: VotdRecord[]) {
@@ -1126,38 +1233,15 @@ function applyDataset(records: VotdRecord[]) {
   const aggregates = computeAggregates(records);
   const latest = latestRecord(records);
 
-  if (latest) {
-    const spotlight = document.querySelector<HTMLElement>('.votd-spotlight');
-    const profile = profileUrl(latest);
-
-    if (spotlight) {
-      const image = spotlight.querySelector<HTMLImageElement>('.votd-spotlight__media img');
-      if (image) {
-        image.src = safeHttpUrl(latest.imageUrl || latest.thumbnailUrl) || FALLBACK_IMAGE;
-        image.alt = `Viz of the Day by ${latest.authorName}, curated ${formatLongDate(latest.curatedAt)}`;
-      }
-
-      const date = spotlight.querySelector('.votd-spotlight__date');
-      if (date) date.textContent = `Featured ${formatLongDate(latest.curatedAt)}`;
-
-      const title = spotlight.querySelector('.votd-spotlight__title');
-      if (title) title.textContent = latest.title;
-
-      const creator = spotlight.querySelector('.votd-spotlight__creator');
-      if (creator) creator.textContent = latest.authorName;
-
-      const stats = spotlight.querySelectorAll('.votd-spotlight__stat .value');
-      if (stats[0]) stats[0].textContent = formatNumber(latest.lastViews);
-      if (stats[1]) stats[1].textContent = formatNumber(latest.lastFavorites);
-
-      const actions = spotlight.querySelectorAll<HTMLAnchorElement>('.votd-spotlight__actions a');
-      const safeVizUrl = safeHttpUrl(latest.vizUrl);
-      if (actions[0] && safeVizUrl) actions[0].href = safeVizUrl;
-      if (actions[1]) actions[1].href = profile;
-    }
+  const spotlight = document.querySelector<HTMLElement>('.votd-spotlight');
+  if (spotlight && latest) {
+    spotlight.setAttribute('aria-busy', 'false');
+    spotlight.innerHTML = renderSpotlight(latest);
+    refreshIcons();
+    attachImageFallbacks(spotlight);
   }
 
-  // The achievements section is server-rendered; only the chart needs the client.
+  renderAwards(records);
   renderGrowthChart();
 
   const archiveCount = document.getElementById('votd-archive-count');
@@ -1277,14 +1361,19 @@ function setMonth(month: string | null, label: string) {
 }
 
 function bindArchiveMonths() {
-  for (const button of monthButtonList()) {
-    button.addEventListener('click', () => {
+  // Delegated: applyDataset() rebuilds the month buttons after the feed loads.
+  document
+    .querySelector('.votd-archive__years')
+    ?.addEventListener('click', (event) => {
+      const button = (event.target as HTMLElement).closest<HTMLButtonElement>(
+        '[data-month]',
+      );
+      if (!button) return;
       const month = button.dataset.month ?? null;
       const label = button.dataset.monthLabel ?? '';
       if (!month) return;
       setMonth(state.month === month ? null : month, label);
     });
-  }
 
   monthClear?.addEventListener('click', () => setMonth(null, ''));
 }
@@ -1393,38 +1482,44 @@ async function boot() {
   revealOnScroll();
   attachImageFallbacks(document);
 
-  const payload = readEmbeddedPayload();
-  if (!payload) {
-    console.error('[VOTD] The embedded dataset could not be read.');
-    if (countLabel) countLabel.textContent = 'The collection could not be loaded';
+  if (!bound) {
+    bindSearch();
+    bindFilters();
+    bindSorting();
+    bindArchiveMonths();
+    bindPagination();
+    bindReset();
+    bindAchievements();
+    bound = true;
+  }
+
+  if (!FEED_URL) {
+    renderFeedError('not-configured');
     return;
   }
 
-  state.pageSize = Math.max(1, payload.pageSize ?? 6);
-  state.page = 1;
+  try {
+    const records = await loadFeed();
+    if (records.length === 0) {
+      renderFeedError('unavailable');
+      return;
+    }
 
-  const resolved = await resolvePayload(payload);
-  state.records = resolved.records;
+    state.records = records;
+    hideFeedError();
+    applyDataset(records);
 
-  if (resolved.external && resolved.records.length > 0) {
-    applyDataset(resolved.records);
+    updateSearchClear();
+    updateFilterButtons();
+    updateMonthUi();
+    render();
+    renderGrowthChart();
+
+    document.documentElement.dataset.votdReady = 'true';
+  } catch (error) {
+    console.warn('[VOTD] Live feed unavailable; retry from the banner.', error);
+    renderFeedError('unavailable');
   }
-
-  bindSearch();
-  bindFilters();
-  bindSorting();
-  bindArchiveMonths();
-  bindPagination();
-  bindReset();
-  bindAchievements();
-
-  updateSearchClear();
-  updateFilterButtons();
-  updateMonthUi();
-  render();
-  renderGrowthChart();
-
-  document.documentElement.dataset.votdReady = 'true';
 }
 
 if (document.readyState === 'loading') {

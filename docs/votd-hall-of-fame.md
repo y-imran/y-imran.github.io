@@ -17,7 +17,7 @@ There are no conventional business-intelligence KPI templates and no invented co
 ```text
 src/
 ├── pages/
-│   └── dashboard/viz-of-the-day.astro  # Page composition, server-rendered sections, embedded data payload
+│   └── dashboard/viz-of-the-day.astro  # Static shell + skeletons; data fetched and rendered in the browser
 ├── layouts/
 │   └── VotdLayout.astro         # Standalone document shell (Head, fonts, global styles)
 ├── data/
@@ -73,9 +73,10 @@ The Hall of Fame is a normal dashboard entry in `src/data/dashboards.ts`:
 
 ## 2. Data source and requirements
 
-**File:** `src/data/viz_of_the_day.json` (imported directly by `src/data/votd.ts`)
-
-Every value on the page is derived from this file at build time. Nothing is hard-coded in the UI.
+**File:** `src/data/viz_of_the_day.json` — the schema contract and validation
+benchmark (`npm run validate:votd`). The **live source of truth** for the
+dashboard is the n8n Data Table, fetched in the browser on every load (see §4).
+Nothing is hard-coded in the UI and nothing is baked in at build time.
 
 ### Required columns
 
@@ -150,10 +151,9 @@ The dataset’s snapshot semantics still matter: views and favorites are recorde
 
 ## 3. Rendering and interaction model
 
-1. Astro imports the JSON during the build (`src/data/votd.ts`).
-2. The latest spotlight, the default top-three engagement leaderboard and the archive are **server-rendered** from that data.
-3. The same normalised records are embedded as a JSON payload for the client.
-4. The client script renders the collection, and powers:
+1. Astro compiles the static shell: hero, section headings, filter toolbar and skeleton placeholders only.
+2. The client script fetches the live feed and builds **everything** in the browser — spotlight, achievements leaderboard, archive and collection — normalising, deduping and ranking from the fetched rows.
+3. While the fetch is in flight the dashboard shows loading skeletons; if the feed fails, a retry banner appears.
    - search by creator, handle, slug (including camel-case splitting) or date;
    - achievement filters (View Growth, Favorites, Love);
    - five sort modes (newest, views, view growth, favorites gained, love);
@@ -173,19 +173,18 @@ All external Tableau links use `target="_blank"` and `rel="noopener noreferrer"`
 
 ## 4. Live JSON feed from n8n
 
-The static build-time snapshot is the default and requires no API. To serve the
-Hall of Fame from the live n8n Data Table (hosted on PikaPods), set a build-time
-environment variable pointing at the feed:
+The dashboard is rendered **entirely in the browser** from the live n8n Data
+Table (hosted on PikaPods). One build-time environment variable points the
+client script at the feed:
 
 ```bash
 PUBLIC_VOTD_DATA_URL=https://<your-pikapods-host>/webhook/votd-live npm run build
 ```
 
-At runtime the client fetches that URL on every page load and, when it returns
-usable records, **rehydrates the whole dashboard** — spotlight, engagement
-leaderboard, achievements, growth timeline, archive and collection. If the
-fetch fails or the payload is empty, the build-time JSON data is used and a
-warning is logged. `cache: 'no-cache'` ensures every reload gets fresh rows.
+There is no build-time dataset fallback: while the fetch is in flight the
+dashboard shows shimmering skeletons, and if the feed cannot be reached the
+visitor sees a retry banner (plus a console warning). On success the client
+normalises, dedupes (newest snapshot per workbook) and re-renders everything. `cache: 'no-cache'` ensures every reload gets fresh rows.
 
 ### The n8n side (PikaPods)
 
@@ -211,8 +210,8 @@ receive the `{ "records": [...] }` envelope.
 
 **GitHub Pages:** set the URL once in *Settings → Secrets and variables →
 Actions → Variables* as `PUBLIC_VOTD_DATA_URL` — `.github/workflows/deploy.yml`
-already injects it. An empty/absent variable keeps the dashboard on the
-build-time snapshot.
+already injects it. An empty/absent variable leaves the dashboard with a
+"feed not configured" notice (there is no snapshot fallback any more).
 
 **Local dev:** create `.env` in the project root with the same variable.
 
