@@ -2606,8 +2606,8 @@ html:not(.js) .votd-month {
   }
 
   .votd-growth {
-    --db-gutter: 88px;
-    --db-row: 24px;
+    --db-gutter: 112px;
+    --db-row: 26px;
     --db-axis: 26px;
     --db-label: 48px;
     padding: 18px 14px;
@@ -2636,12 +2636,12 @@ html:not(.js) .votd-month {
     display: none;
   }
 
-  .votd-growth__date span {
-    display: none;
-  }
-
   .votd-growth__date strong {
     font-size: 10.5px;
+  }
+
+  .votd-growth__date span {
+    font-size: 9px;
   }
 
   .votd-toolbar {
