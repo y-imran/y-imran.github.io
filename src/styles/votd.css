@@ -435,32 +435,16 @@ html:not(.js) .votd-month {
   text-wrap: pretty;
 }
 
+.votd-section__head--ruled {
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--v-border);
+  margin-bottom: 20px;
+}
+
 .votd-section__meta {
   color: var(--v-muted);
   font-size: 11px;
   letter-spacing: 0.04em;
-}
-
-/*-----------------------------------*\
-  #SNAPSHOT NOTE
-\*-----------------------------------*/
-
-.votd-snapshot-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 18px 2px 0;
-  color: rgba(170, 168, 185, 0.72);
-  font-size: 10.5px;
-  font-weight: 300;
-  line-height: 1.65;
-}
-
-.votd-snapshot-note svg.lucide {
-  width: 13px;
-  height: 13px;
-  margin-top: 2px;
-  color: var(--v-gold-2);
 }
 
 /*-----------------------------------*\
@@ -662,7 +646,7 @@ html:not(.js) .votd-month {
   min-height: 37px;
   padding: 9px 12px;
   border-radius: 8px;
-  font-size: 8.5px;
+  font-size: 9.5px;
   letter-spacing: 0.11em;
 }
 
@@ -728,9 +712,9 @@ html:not(.js) .votd-month {
 }
 
 .votd-achievement__desc {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   color: var(--v-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 400;
   letter-spacing: 0.02em;
   line-height: 1.4;
@@ -872,7 +856,7 @@ html:not(.js) .votd-month {
   overflow: hidden;
   margin: 2px 0 0;
   color: rgba(180, 178, 194, 0.92);
-  font-size: 12px;
+  font-size: 13.5px;
   font-weight: 500;
   letter-spacing: 0.015em;
   line-height: 1.35;
@@ -940,7 +924,7 @@ html:not(.js) .votd-month {
 
 .votd-growth {
   position: relative;
-  --db-gutter: 124px;
+  --db-gutter: 138px;
   --db-row: 26px;
   --db-axis: 26px;
   --db-label: 58px;
@@ -1007,7 +991,7 @@ html:not(.js) .votd-month {
   align-items: center;
   gap: 6px;
   color: var(--v-muted);
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -1035,9 +1019,9 @@ html:not(.js) .votd-month {
   min-width: 0;
 }
 
-/* 10 rows tall; the timeline pans sideways to the highest view count. */
+/* 14 rows tall; the timeline pans sideways to the highest view count. */
 .votd-growth__scroll {
-  max-height: calc(var(--db-row) * 10 + var(--db-axis) + 12px);
+  max-height: calc(var(--db-row) * 14 + var(--db-axis) + 12px);
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: rgba(233, 199, 122, 0.34) transparent;
@@ -1137,7 +1121,7 @@ html:not(.js) .votd-month {
   position: absolute;
   bottom: 4px;
   color: rgba(170, 168, 185, 0.72);
-  font-size: 8px;
+  font-size: 10px;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
   letter-spacing: 0.03em;
@@ -1222,7 +1206,7 @@ html:not(.js) .votd-month {
 
 .votd-growth__date strong {
   color: var(--v-text);
-  font-size: 9.5px;
+  font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
   white-space: nowrap;
@@ -1230,14 +1214,14 @@ html:not(.js) .votd-month {
 
 .votd-growth__date span {
   color: var(--v-muted);
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 0.08em;
 }
 
 .votd-growth__start {
   margin-left: auto;
   color: rgba(170, 168, 185, 0.85);
-  font-size: 9px;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
@@ -1284,7 +1268,7 @@ html:not(.js) .votd-month {
   position: absolute;
   top: 50%;
   color: var(--v-gold);
-  font-size: 8.5px;
+  font-size: 10.5px;
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -1329,7 +1313,7 @@ html:not(.js) .votd-month {
   display: none;
 }
 
-.votd-growth__tooltip strong {
+.votd-growth__tooltip > strong {
   display: block;
   margin-bottom: 3px;
   color: var(--v-gold-soft);
@@ -1338,39 +1322,298 @@ html:not(.js) .votd-month {
   letter-spacing: 0.04em;
 }
 
-.votd-growth__tip-row {
-  display: block;
+.votd-growth__empty {
+  margin: 0;
+  padding: 36px 8px;
   color: var(--v-muted);
+  font-size: 12px;
+  text-align: center;
 }
 
-.votd-growth__tip-growth {
-  display: block;
-  margin-top: 3px;
-  color: var(--v-gold);
-  font-weight: 600;
-}
+/*-----------------------------------*\
+  #VIEW CHANGE BARS
+\*-----------------------------------*/
 
-.votd-growth__note {
-  display: flex;
-  align-items: flex-start;
-  gap: 7px;
-  margin: 15px 2px 0;
-  color: rgba(170, 168, 185, 0.68);
-  font-size: 9.5px;
+.votd-bars__tagline {
+  max-width: 62ch;
+  margin: 8px 0 0;
+  color: var(--v-muted);
+  font-size: 12px;
   font-weight: 300;
   line-height: 1.6;
 }
 
-.votd-growth__note svg.lucide {
-  width: 12px;
-  height: 12px;
-  margin-top: 2px;
-  color: var(--v-gold-2);
+.votd-bars {
+  position: relative;
+  padding: 22px;
+  border: 1px solid var(--v-border);
+  border-radius: 16px;
+  background: var(--v-card);
 }
 
-.votd-growth__empty {
+.votd-bars__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.votd-bars__pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.votd-bars__pill {
+  padding: 6px 13px;
+  border: 1px solid var(--v-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--v-muted);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 160ms ease, border-color 160ms ease, background 160ms ease;
+}
+
+.votd-bars__pill:hover {
+  border-color: rgba(233, 199, 122, 0.4);
+  color: var(--v-text);
+}
+
+.votd-bars__pill.is-active {
+  border-color: rgba(233, 199, 122, 0.6);
+  background: rgba(233, 199, 122, 0.12);
+  color: var(--v-gold-soft);
+}
+
+.votd-bars__plot {
+  display: flex;
+  gap: 10px;
+  min-width: 0;
+}
+
+.votd-bars__axis {
+  position: relative;
+  flex: 0 0 46px;
+  height: 240px;
+}
+
+.votd-bars__axis span {
+  position: absolute;
+  right: 0;
+  color: rgba(170, 168, 185, 0.7);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+
+.votd-bars__scroll {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(233, 199, 122, 0.34) transparent;
+  overscroll-behavior-x: contain;
+}
+
+.votd-bars__canvas {
+  position: relative;
+  min-width: 100%;
+}
+
+.votd-bars__area {
+  position: relative;
+  height: 240px;
+}
+
+.votd-bars__grid-line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px solid rgba(52, 48, 68, 0.8);
+}
+
+.votd-bars__avg {
+  position: absolute;
+  z-index: 2;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed rgba(233, 199, 122, 0.8);
+}
+
+.votd-bars__avg span {
+  position: absolute;
+  right: 2px;
+  bottom: 3px;
+  padding-left: 8px;
+  background: var(--v-card);
+  color: var(--v-gold-soft);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.votd-bars__cols {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 100%;
+}
+
+.votd-bars__col {
+  display: flex;
+  flex: 1 0 46px;
+  align-items: flex-end;
+  justify-content: center;
+  height: 100%;
+}
+
+.votd-bars__bar {
+  width: 100%;
+  max-width: 26px;
+  border-radius: 3px 3px 0 0;
+  background: linear-gradient(180deg, var(--v-gold-soft), rgba(233, 199, 122, 0.28));
+}
+
+.votd-bars__col:focus-visible {
+  outline: 1px solid rgba(233, 199, 122, 0.45);
+  outline-offset: 1px;
+}
+
+.votd-bars__col:hover .votd-bars__bar {
+  background: linear-gradient(180deg, var(--v-gold), rgba(233, 199, 122, 0.45));
+}
+
+.votd-bars__xrow {
+  display: flex;
+  gap: 6px;
+  margin-top: 9px;
+}
+
+.votd-bars__x {
+  display: flex;
+  flex: 1 0 46px;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+}
+
+.votd-bars__x strong {
+  color: var(--v-text);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.votd-bars__x span {
+  color: var(--v-muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+/* Floating tooltip card over a bar. */
+.votd-bars__tip {
+  position: absolute;
+  z-index: 30;
+  min-width: 180px;
+  max-width: 260px;
+  padding: 12px 14px;
+  border: 1px solid rgba(233, 199, 122, 0.32);
+  border-radius: 12px;
+  background: rgba(16, 16, 27, 0.98);
+  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.5);
+  color: var(--v-muted);
+  font-size: 10px;
+  line-height: 1.55;
+  pointer-events: none;
+  transform: translate(-50%, -100%);
+}
+
+.votd-bars__tip[hidden] {
+  display: none;
+}
+
+.votd-bars__tip p {
   margin: 0;
-  padding: 36px 8px;
+}
+
+.votd-bars__tip-date {
+  color: var(--v-gold);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.votd-bars__tip-total {
+  margin-top: 2px;
+  color: var(--v-text);
+  font-family: var(--v-font-display);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.votd-bars__tip-viz {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(233, 199, 122, 0.16);
+}
+
+/* The dumbbell card already has a header rule above its first viz block. */
+.votd-growth__tooltip .votd-bars__tip-viz {
+  margin-top: 8px;
+  padding-top: 0;
+  border-top: 0;
+}
+
+.votd-growth__tooltip .votd-bars__tip-viz + .votd-bars__tip-viz {
+  padding-top: 9px;
+  border-top: 1px solid rgba(233, 199, 122, 0.16);
+}
+
+.votd-bars__tip-name {
+  color: var(--v-text);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.votd-bars__tip-author {
+  color: var(--v-muted);
+  font-size: 10px;
+}
+
+.votd-bars__tip-rule {
+  display: block;
+  margin: 7px 0 5px;
+  border-top: 1px solid rgba(233, 199, 122, 0.2);
+}
+
+.votd-bars__tip-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 3px;
+  font-size: 10px;
+}
+
+.votd-bars__tip-row strong {
+  color: var(--v-gold-soft);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.votd-bars__empty {
+  margin: 0;
+  padding: 28px 4px;
   color: var(--v-muted);
   font-size: 12px;
   text-align: center;
@@ -1469,43 +1712,6 @@ html:not(.js) .votd-month {
 .votd-search__clear svg.lucide {
   width: 14px;
   height: 14px;
-}
-
-.votd-filter-group {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.votd-filter {
-  padding: 9px 15px;
-  border: 1px solid var(--v-border);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--v-muted);
-  font-family: var(--v-font-body);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  line-height: 1.2;
-  text-align: center;
-  cursor: pointer;
-  transition:
-    background 180ms ease,
-    border-color 180ms ease,
-    color 180ms ease;
-}
-
-.votd-filter:hover {
-  border-color: rgba(233, 199, 122, 0.4);
-  color: var(--v-text);
-}
-
-.votd-filter[aria-pressed='true'] {
-  border-color: transparent;
-  background: linear-gradient(135deg, var(--v-gold-soft), var(--v-gold));
-  color: #171624;
 }
 
 .votd-sort {
@@ -1734,7 +1940,7 @@ html:not(.js) .votd-month {
 .votd-card__stat span {
   display: block;
   color: var(--v-muted);
-  font-size: 7.5px;
+  font-size: 9px;
   font-weight: 500;
   letter-spacing: 0.1em;
   line-height: 1.3;
@@ -1747,7 +1953,7 @@ html:not(.js) .votd-month {
   gap: 4px;
   margin-top: 4px;
   color: var(--v-text);
-  font-size: 13.5px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: -0.01em;
@@ -1815,7 +2021,7 @@ html:not(.js) .votd-month {
 .votd-detail-item span {
   display: block;
   color: var(--v-muted);
-  font-size: 7.5px;
+  font-size: 8.5px;
   font-weight: 500;
   letter-spacing: 0.09em;
   line-height: 1.3;
@@ -1826,7 +2032,7 @@ html:not(.js) .votd-month {
   display: block;
   margin-top: 3px;
   color: var(--v-text);
-  font-size: 12.5px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   line-height: 1.2;
@@ -1834,28 +2040,6 @@ html:not(.js) .votd-month {
 
 .votd-detail-item strong.is-growth {
   color: var(--v-gold);
-}
-
-.votd-card__detail-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 11px;
-  color: var(--v-gold);
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  transition: color 160ms ease;
-}
-
-.votd-card__detail-link:hover {
-  color: var(--v-gold-soft);
-}
-
-.votd-card__detail-link svg.lucide {
-  width: 12px;
-  height: 12px;
 }
 
 /*-----------------------------------*\
@@ -2048,7 +2232,7 @@ html:not(.js) .votd-month {
 .votd-archive__meta div span {
   display: block;
   color: var(--v-muted);
-  font-size: 8px;
+  font-size: 10px;
   font-weight: 500;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -2150,15 +2334,6 @@ html:not(.js) .votd-month {
 .votd-month[aria-pressed='true'] .votd-month__count {
   background: rgba(233, 199, 122, 0.18);
   color: var(--v-gold-soft);
-}
-
-.votd-archive__future {
-  margin: 4px 0 0;
-  color: rgba(170, 168, 185, 0.62);
-  font-size: 10px;
-  font-style: italic;
-  font-weight: 300;
-  line-height: 1.6;
 }
 
 /*-----------------------------------*\
@@ -2398,6 +2573,10 @@ html:not(.js) .votd-month {
     font-size: 28px;
   }
 
+  .votd-achievement__head {
+    flex-wrap: wrap;
+  }
+
   .votd-spotlight__content {
     padding: 24px 20px 26px;
   }
@@ -2427,7 +2606,7 @@ html:not(.js) .votd-month {
   }
 
   .votd-growth {
-    --db-gutter: 78px;
+    --db-gutter: 88px;
     --db-row: 24px;
     --db-axis: 26px;
     --db-label: 48px;
@@ -2449,7 +2628,7 @@ html:not(.js) .votd-month {
   }
 
   .votd-growth__tick {
-    font-size: 7px;
+    font-size: 8.5px;
   }
 
   /* Thin the axis on phones so the count labels never collide. */
@@ -2462,7 +2641,7 @@ html:not(.js) .votd-month {
   }
 
   .votd-growth__date strong {
-    font-size: 9px;
+    font-size: 10.5px;
   }
 
   .votd-toolbar {
@@ -2493,15 +2672,6 @@ html:not(.js) .votd-month {
     width: 100%;
     min-width: 0;
     height: 44px;
-  }
-
-  .votd-filter-group {
-    gap: 6px;
-  }
-
-  .votd-filter {
-    padding: 8px 12px;
-    font-size: 8.5px;
   }
 
   .votd-grid {

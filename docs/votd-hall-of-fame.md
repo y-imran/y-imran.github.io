@@ -125,11 +125,11 @@ Duplicates are removed by workbook slug, keeping the most recent curated row. Th
 
 The Standout Achievements section is a stack of five blocks under one heading — no filter pills. Each engagement measure (views, favorites, love, insightful, nominate) gets its own sub-heading (icon, label and caption) and renders the **top three** honorees from `topEngagement()` in `src/data/votd-metrics.ts`. Every card leads with the **viz title** (two-line clamp) and the **creator name** right beneath it (12px, one step below the 15.5px title), with the metric and feature date pinned to the bottom of the card so they line up across a row. Ties are broken deterministically by latest views, then newer feature date, then creator name, so every ranking is stable across builds. `topBy()` in `src/data/votd.ts` remains available for tie-aware single-winner comparisons and is used by the validation script.
 
-View growth has its own section instead — **“Views After the Feature”** (`#growth`, linked from the top nav) — because the dumbbell timeline is a different kind of reading: one row per feature date rather than a top-three ranking.
+View growth has its own section instead — **“Views Growth”** (`#growth`, linked from the top nav) — because the dumbbell timeline is a different kind of reading: one row per feature date rather than a top-three ranking.
 
 ### View-growth timeline
 
-The **Views After the Feature** section is a dumbbell timeline, not a ranking list.
+The **Views Growth** section is a dumbbell timeline, not a ranking list.
 
 - One row per `curated_at` date, newest first; the latest feature is the top row.
 - Each row is a dumbbell drawn on **actual view counts**: a **grey dot** at the count when the viz was featured (also printed in the sticky left column) and a **gold dot** at its latest count, with that count printed in gold right beside the dot. The line between them is the growth. There is no percentage column — the percentage lives in the tooltip.
@@ -160,7 +160,7 @@ The dataset’s snapshot semantics still matter: views and favorites are recorde
    - month filtering from the archive, with an active-filter chip and clear action;
    - six-per-page pagination showing three page numbers at a time (“1 2 3” → “>” → “4 5 6”), with ‹ › arrows that only appear while a neighbouring group of pages exists, and a live “Showing 7–12 of 17” range;
    - a stacked Standout Achievements section: five sub-headed blocks (Most Viewed, Most Favorites, Most Loved, Most Insightful, Most Nominated), each showing its top three honorees as viz-title + creator cards;
-   - a separate **“Views After the Feature”** section with the view-growth dumbbell timeline — one grey→gold dumbbell per VOTD feature date on a view-count axis ending on the data maximum, gold latest-count labels beside each dot, hover/focus details, and a 10-row window that pans horizontally and vertically;
+   - a separate **“Views Growth”** section with the view-growth dumbbell timeline — one grey→gold dumbbell per VOTD feature date on a view-count axis ending on the data maximum, gold latest-count labels beside each dot, hover/focus details, and a 14-row window that pans horizontally and vertically;
    - per-card Achievements panels with `aria-expanded` / `aria-controls`;
    - scroll reveals, hover elevation and reduced-motion support;
    - graceful image fallback;
