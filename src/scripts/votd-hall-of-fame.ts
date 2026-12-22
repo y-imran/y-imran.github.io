@@ -5,6 +5,8 @@ import {
   Award,
   CalendarDays,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   createIcons,
   ExternalLink,
   Eye,
@@ -64,14 +66,12 @@ interface VotdRecord {
   totalReactionGrowth: number | null;
 }
 
-type FilterKey = 'all' | 'views' | 'favorites' | 'love';
 type SortKey = 'newest' | 'views' | 'viewGrowth' | 'favorites' | 'love';
 
 interface State {
   records: VotdRecord[];
   pageSize: number;
   query: string;
-  filter: FilterKey;
   sort: SortKey;
   month: string | null;
   monthLabel: string;
@@ -89,6 +89,8 @@ const ICONS = {
   Award,
   CalendarDays,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ExternalLink,
   Eye,
   Hand,
@@ -398,10 +400,6 @@ const resetButton = document.getElementById('votd-reset') as HTMLButtonElement |
 const monthChip = document.getElementById('votd-active-month');
 const monthChipLabel = document.getElementById('votd-active-month-label');
 const monthClear = document.getElementById('votd-month-clear') as HTMLButtonElement | null;
-const filterButtons = Array.from(
-  document.querySelectorAll<HTMLButtonElement>('[data-filter]'),
-);
-
 function monthButtonList(): HTMLButtonElement[] {
   return Array.from(document.querySelectorAll<HTMLButtonElement>('[data-month]'));
 }
@@ -436,7 +434,6 @@ const state: State = {
   records: [],
   pageSize: 6,
   query: '',
-  filter: 'all',
   sort: 'newest',
   month: null,
   monthLabel: '',
@@ -465,19 +462,6 @@ function searchHaystack(record: VotdRecord): string {
     .toLowerCase();
 }
 
-function matchesFilter(record: VotdRecord, filter: FilterKey): boolean {
-  switch (filter) {
-    case 'views':
-      return (record.viewGrowth ?? 0) > 0;
-    case 'favorites':
-      return (record.favoriteGrowth ?? 0) > 0;
-    case 'love':
-      return (record.loveGrowth ?? 0) > 0;
-    default:
-      return true;
-  }
-}
-
 function comparator(sort: SortKey): (a: VotdRecord, b: VotdRecord) => number {
   switch (sort) {
     case 'views':
@@ -500,7 +484,6 @@ function filteredRecords(): VotdRecord[] {
 
   return state.records
     .filter((record) => (query ? searchHaystack(record).includes(query) : true))
-    .filter((record) => matchesFilter(record, state.filter))
     .filter((record) => (state.month ? record.curatedAt.startsWith(state.month) : true))
     .sort(comparator(state.sort));
 }
@@ -513,6 +496,19 @@ function detailItem(label: string, value: number | null, signed = false): string
   const text = signed ? formatSigned(value) : formatNumber(value);
   const className = signed && (value ?? 0) > 0 ? ' class="is-growth"' : '';
   return `<div class="votd-detail-item"><span>${label}</span><strong${className}>${text}</strong></div>`;
+}
+
+/** Favourites plus every Tableau reaction gained; null when none are recorded. */
+function reactionGrowthSum(record: VotdRecord): number | null {
+  const parts = [
+    record.favoriteGrowth,
+    record.loveGrowth,
+    record.insightfulGrowth,
+    record.nominateGrowth,
+    record.sadGrowth,
+  ];
+  if (parts.every((value) => value === null)) return null;
+  return parts.reduce<number>((total, value) => total + (value ?? 0), 0);
 }
 
 function cardMarkup(record: VotdRecord, index: number): string {
@@ -572,9 +568,9 @@ function cardMarkup(record: VotdRecord, index: number): string {
             <strong class="is-growth"><i data-lucide="trending-up" aria-hidden="true"></i>${formatSigned(record.viewGrowth)}</strong>
           </div>
           <div class="votd-card__stat">
-            <span>Favorites Gained</span>
-            <strong class="${(record.favoriteGrowth ?? 0) > 0 ? 'is-growth' : ''}">
-              <i data-lucide="star" aria-hidden="true"></i>${formatSigned(record.favoriteGrowth)}
+            <span>Total Reactions</span>
+            <strong class="${(reactionGrowthSum(record) ?? 0) > 0 ? 'is-growth' : ''}">
+              <i data-lucide="heart" aria-hidden="true"></i>${formatSigned(reactionGrowthSum(record))}
             </strong>
           </div>
         </div>
@@ -597,26 +593,11 @@ function cardMarkup(record: VotdRecord, index: number): string {
           <div class="votd-detail-grid">
             ${detailItem('Initial Views', record.initialViews)}
             ${detailItem('Latest Views', record.lastViews)}
-            ${detailItem('View Growth', record.viewGrowth, true)}
             ${detailItem('Favorite Growth', record.favoriteGrowth, true)}
             ${detailItem('Love Growth', record.loveGrowth, true)}
             ${detailItem('Insightful Growth', record.insightfulGrowth, true)}
             ${detailItem('Nominate Growth', record.nominateGrowth, true)}
-            ${detailItem('Total Reactions', record.totalReactionGrowth, true)}
           </div>
-          ${
-            safeVizUrl
-              ? `<a
-                  class="votd-card__detail-link"
-                  href="${escapeHtml(safeVizUrl)}"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Open Visualization on Tableau
-                  <i data-lucide="external-link" aria-hidden="true"></i>
-                </a>`
-              : ''
-          }
         </div>
       </div>
     </article>`;
@@ -687,15 +668,6 @@ function render() {
 
 function updateSearchClear() {
   if (searchClear) searchClear.hidden = state.query.length === 0;
-}
-
-function updateFilterButtons() {
-  for (const button of filterButtons) {
-    button.setAttribute(
-      'aria-pressed',
-      button.dataset.filter === state.filter ? 'true' : 'false',
-    );
-  }
 }
 
 function updateMonthUi() {
@@ -825,6 +797,19 @@ function computeAggregates(records: VotdRecord[]) {
   };
 }
 
+/** Favourites plus every Tableau reaction, at the last snapshot. */
+function totalReactions(record: VotdRecord): number | null {
+  const parts = [
+    record.lastFavorites,
+    record.lastLove,
+    record.lastInsightful,
+    record.lastNominate,
+    record.lastSad,
+  ];
+  if (parts.every((value) => value === null)) return null;
+  return parts.reduce<number>((total, value) => total + (value ?? 0), 0);
+}
+
 function latestRecord(records: VotdRecord[]): VotdRecord | null {
   return records.length > 0 ? [...records].sort(comparator('newest'))[0] : null;
 }
@@ -876,8 +861,8 @@ function renderSpotlight(latest: VotdRecord): string {
           <span class="label">Latest Views</span>
         </div>
         <div class="votd-spotlight__stat">
-          <span class="value">${formatNumber(latest.lastFavorites)}</span>
-          <span class="label">Latest Favorites</span>
+          <span class="value">${formatNumber(totalReactions(latest))}</span>
+          <span class="label">Total Reactions</span>
         </div>
       </div>
 
@@ -996,12 +981,6 @@ function growthRowMarkup(day: GrowthDay, axisEnd: number, isLatest: boolean): st
       class="votd-growth__row${isLatest ? ' is-latest' : ''}${empty}"
       data-growth-bar
       data-date="${day.date}"
-      data-initial="${day.initialViews}"
-      data-last="${day.lastViews}"
-      data-growth="${day.growth}"
-      data-percent="${day.percent ?? ''}"
-      data-count="${day.count}"
-      data-creators="${escapeHtml(creators)}"
       tabindex="0"
       role="group"
       aria-label="${escapeHtml(ariaLabel)}"
@@ -1033,7 +1012,7 @@ function growthRowMarkup(day: GrowthDay, axisEnd: number, isLatest: boolean): st
     </div>`;
 }
 
-const VISIBLE_ROWS = 10;
+const VISIBLE_ROWS = 14;
 
 /** Fade + hint only while there is more timeline below the fold. */
 function updateGrowthScrollCue() {
@@ -1075,26 +1054,30 @@ function showGrowthTooltip(bar: HTMLElement) {
   if (!chart || !tooltip || !bar.dataset.date) return;
 
   const date = new Date(`${bar.dataset.date}T00:00:00Z`);
-  const initial = Number(bar.dataset.initial ?? 0);
-  const last = Number(bar.dataset.last ?? 0);
-  const growth = Number(bar.dataset.growth ?? 0);
-  const count = Number(bar.dataset.count ?? 1);
-  const percent = bar.dataset.percent ? Number(bar.dataset.percent) : null;
-  const creators = bar.dataset.creators ?? '';
+  const vizzes = growthTips.get(bar.dataset.date ?? '') ?? [];
 
   tooltip.innerHTML = `
     <strong>${escapeHtml(longDateFormatter.format(date))} &middot; ${escapeHtml(
       weekdayFormatter.format(date).toUpperCase(),
     )}</strong>
-    <span class="votd-growth__tip-row">${count} ${
-      count === 1 ? 'VOTD' : 'VOTDs'
-    }${creators ? ` &middot; ${escapeHtml(creators)}` : ''}</span>
-    <span class="votd-growth__tip-row">${formatNumber(initial)} initial &rarr; ${formatNumber(
-      last,
-    )} latest views</span>
-    <span class="votd-growth__tip-growth">${formatPercent(percent)} view increase &middot; ${formatSigned(
-      growth,
-    )} views</span>`;
+    ${vizzes
+      .map(
+        (viz) => `<div class="votd-bars__tip-viz">
+          <p class="votd-bars__tip-name">${escapeHtml(viz.title)}</p>
+          <p class="votd-bars__tip-author">${escapeHtml(viz.author)}</p>
+          <span class="votd-bars__tip-rule" aria-hidden="true"></span>
+          <div class="votd-bars__tip-row"><span>When featured</span><strong>${formatNumber(
+            viz.initial,
+          )}</strong></div>
+          <div class="votd-bars__tip-row"><span>Latest views</span><strong>${formatNumber(
+            viz.last,
+          )}</strong></div>
+          <div class="votd-bars__tip-row"><span>Views gained</span><strong>${formatSigned(
+            viz.initial !== null && viz.last !== null ? viz.last - viz.initial : null,
+          )}</strong></div>
+        </div>`,
+      )
+      .join('')}`;
 
   const chartRect = chart.getBoundingClientRect();
   const barRect = bar.getBoundingClientRect();
@@ -1134,9 +1117,32 @@ function bindGrowthChartInteractions() {
   chart.addEventListener('focusout', () => hideGrowthTooltip());
 }
 
+type GrowthTip = {
+  title: string;
+  author: string;
+  initial: number | null;
+  last: number | null;
+};
+
+/** Per feature date, the vizzes shown in the timeline tooltip. */
+const growthTips = new Map<string, GrowthTip[]>();
+
 function renderGrowthChart() {
   const container = document.getElementById('votd-growth-chart');
   if (!container) return;
+
+  growthTips.clear();
+  for (const record of state.records) {
+    if (!record.curatedAt) continue;
+    const list = growthTips.get(record.curatedAt) ?? [];
+    list.push({
+      title: record.title,
+      author: record.authorName,
+      initial: record.initialViews,
+      last: record.lastViews,
+    });
+    growthTips.set(record.curatedAt, list);
+  }
 
   const days = buildGrowthTimeline(state.records);
   if (days.length === 0) {
@@ -1216,15 +1222,252 @@ function renderGrowthChart() {
     </div>
 
     <div class="votd-growth__tooltip" id="votd-growth-tooltip" role="tooltip" hidden></div>
-
-    <p class="votd-growth__note">
-      <i data-lucide="info" aria-hidden="true"></i>
-      <span>Each dumbbell starts at the first recorded view count (grey) and stretches to the latest count (gold). Scroll sideways for the rest of the range; hover or focus a row for the exact counts and the percentage increase. The dataset stores a first and a latest snapshot only, so exact daily view history is not recorded.</span>
-    </p>`;
+`;
 
   refreshIcons();
   bindGrowthChartInteractions();
   bindGrowthScrollCue();
+  renderBars('votd-growth-bars', viewPoints(state.records), 'views');
+  renderBars('votd-reaction-bars', reactionPoints(state.records), 'reactions');
+}
+
+/*------------------------------------------------------------------*\
+  #CHANGE BAR CHARTS
+  One bar per VOTD feature date, plus a live average line.
+\*------------------------------------------------------------------*/
+
+const BAR_WEEKDAYS = [
+  { iso: 1, label: 'Mon' },
+  { iso: 2, label: 'Tue' },
+  { iso: 3, label: 'Wed' },
+  { iso: 4, label: 'Thu' },
+  { iso: 5, label: 'Fri' },
+];
+
+interface BarItem {
+  title: string;
+  author: string;
+  rows: Array<{ label: string; value: string }>;
+}
+
+interface BarPoint {
+  date: string;
+  value: number;
+  /** Per-viz breakdown, shown in the tooltip card. */
+  items?: BarItem[];
+}
+
+/** Selected weekdays per chart, keyed by container id. */
+const barFilters = new Map<string, Set<number>>();
+
+function weekdayOf(date: string): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay();
+}
+
+function groupPoints(
+  records: VotdRecord[],
+  read: (record: VotdRecord) => { value: number; rows: BarItem['rows'] } | null,
+): BarPoint[] {
+  const days = new Map<string, { value: number; items: BarItem[] }>();
+  for (const record of records) {
+    if (!record.curatedAt) continue;
+    const detail = read(record);
+    if (!detail) continue;
+    const entry = days.get(record.curatedAt) ?? { value: 0, items: [] };
+    entry.value += detail.value;
+    entry.items.push({
+      title: record.title,
+      author: record.authorName,
+      rows: detail.rows,
+    });
+    days.set(record.curatedAt, entry);
+  }
+  return [...days]
+    .map(([date, { value, items }]) => ({ date, value, items }))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
+function viewPoints(records: VotdRecord[]): BarPoint[] {
+  return groupPoints(records, (record) => {
+    const { initialViews, lastViews } = record;
+    if (initialViews === null || lastViews === null) return null;
+    const growth = lastViews - initialViews;
+    return {
+      value: growth,
+      rows: [
+        { label: 'When featured', value: formatNumber(initialViews) },
+        { label: 'Latest views', value: formatNumber(lastViews) },
+      ],
+    };
+  });
+}
+
+function reactionPoints(records: VotdRecord[]): BarPoint[] {
+  return groupPoints(records, (record) =>
+    record.totalReactionGrowth === null
+      ? null
+      : {
+          value: record.totalReactionGrowth,
+          rows: [
+            { label: 'Love', value: formatSigned(record.loveGrowth) },
+            { label: 'Insightful', value: formatSigned(record.insightfulGrowth) },
+            { label: 'Nominate', value: formatSigned(record.nominateGrowth) },
+            { label: 'Sad', value: formatSigned(record.sadGrowth) },
+          ],
+        },
+  );
+}
+
+/** The floating card shown on hover/focus over a bar. */
+function barTipMarkup(day: BarPoint, unit: string): string {
+  const items =
+    day.items
+      ?.map(
+        (item) => `<div class="votd-bars__tip-viz">
+          <p class="votd-bars__tip-name">${escapeHtml(item.title)}</p>
+          <p class="votd-bars__tip-author">${escapeHtml(item.author)}</p>
+          <span class="votd-bars__tip-rule" aria-hidden="true"></span>
+          ${item.rows
+            .map(
+              (row) =>
+                `<div class="votd-bars__tip-row"><span>${row.label}</span><strong>${row.value}</strong></div>`,
+            )
+            .join('')}
+        </div>`,
+      )
+      .join('') ?? '';
+
+  return `<p class="votd-bars__tip-date">${formatLongDate(day.date)}</p>
+    <p class="votd-bars__tip-total">${formatSigned(day.value)} ${unit}</p>
+    ${items}`;
+}
+
+function renderBars(containerId: string, points: BarPoint[], unit: string): void {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+
+  let selected = barFilters.get(containerId);
+  if (!selected) {
+    selected = new Set<number>();
+    barFilters.set(containerId, selected);
+  }
+
+  const days = selected.size === 0 ? points : points.filter((day) => selected.has(weekdayOf(day.date)));
+  const ticks = countTicks(Math.max(1, ...days.map((day) => day.value)), 3);
+  const axisEnd = ticks[ticks.length - 1] ?? 1;
+  const average = days.length
+    ? days.reduce((total, day) => total + day.value, 0) / days.length
+    : 0;
+  const pct = (value: number) => Math.max(0, (value / axisEnd) * 100);
+
+  const pills = BAR_WEEKDAYS.map(
+    ({ iso, label }) => `<button
+        class="votd-bars__pill${selected.has(iso) ? ' is-active' : ''}"
+        type="button"
+        data-bar-weekday="${iso}"
+        aria-pressed="${selected.has(iso)}"
+      >${label}</button>`,
+  ).join('');
+
+  const axis = ticks
+    .map(
+      (value) =>
+        `<span style="bottom:${pct(value).toFixed(2)}%">${formatNumber(value)}</span>`,
+    )
+    .join('');
+
+  const grid = ticks
+    .map(
+      (value) =>
+        `<span class="votd-bars__grid-line" style="bottom:${pct(value).toFixed(2)}%"></span>`,
+    )
+    .join('');
+
+  const cols = days
+    .map(
+      (day, index) => `<div
+        class="votd-bars__col"
+        data-bar-index="${index}"
+        tabindex="0"
+        aria-label="${escapeHtml(`${formatLongDate(day.date)}: ${formatSigned(day.value)} ${unit}`)}"
+      ><span class="votd-bars__bar" style="height:${pct(day.value).toFixed(2)}%"></span></div>`,
+    )
+    .join('');
+
+  const labels = days
+    .map((day) => {
+      const date = new Date(`${day.date}T00:00:00Z`);
+      return `<span class="votd-bars__x"><strong>${monthDayFormatter
+        .format(date)
+        .toUpperCase()}</strong><span>${weekdayFormatter
+        .format(date)
+        .toUpperCase()}</span></span>`;
+    })
+    .join('');
+
+  container.innerHTML = `
+    <div class="votd-bars__head">
+      <div class="votd-bars__pills" role="group" aria-label="Filter by weekday">${pills}</div>
+    </div>
+    <div class="votd-bars__tip" data-bars-tip role="tooltip" hidden></div>
+    ${
+      days.length === 0
+        ? `<p class="votd-bars__empty">No ${unit} were recorded on the selected weekdays.</p>`
+        : `<div class="votd-bars__plot">
+            <div class="votd-bars__axis" aria-hidden="true">${axis}</div>
+            <div class="votd-bars__scroll">
+              <div class="votd-bars__canvas">
+                <div class="votd-bars__area">
+                  <div class="votd-bars__grid" aria-hidden="true">${grid}</div>
+                  <div class="votd-bars__avg" style="bottom:${pct(average).toFixed(2)}%">
+                    <span>Average ${formatNumber(Math.round(average))}</span>
+                  </div>
+                  <div class="votd-bars__cols">${cols}</div>
+                </div>
+                <div class="votd-bars__xrow">${labels}</div>
+              </div>
+            </div>
+          </div>`
+    }`;
+
+  const tip = container.querySelector<HTMLElement>('[data-bars-tip]');
+  container.querySelectorAll<HTMLElement>('[data-bar-index]').forEach((col) => {
+    const show = () => {
+      if (!tip) return;
+      const day = days[Number(col.dataset.barIndex)];
+      if (!day) return;
+      tip.innerHTML = barTipMarkup(day, unit);
+      tip.hidden = false;
+
+      const bounds = container.getBoundingClientRect();
+      const colBounds = col.getBoundingClientRect();
+      const barBounds = (col.firstElementChild ?? col).getBoundingClientRect();
+      const card = tip.getBoundingClientRect();
+      const left = colBounds.left - bounds.left + colBounds.width / 2;
+      // Always above the bar; the card may float over the chart padding.
+      tip.style.left = `${Math.round(
+        Math.max(card.width / 2 + 8, Math.min(left, bounds.width - card.width / 2 - 8)),
+      )}px`;
+      tip.style.top = `${Math.round(barBounds.top - bounds.top - 10)}px`;
+      tip.style.transform = 'translate(-50%, -100%)';
+    };
+    const hide = () => {
+      if (tip) tip.hidden = true;
+    };
+    col.addEventListener('pointerenter', show);
+    col.addEventListener('pointerleave', hide);
+    col.addEventListener('focus', show);
+    col.addEventListener('blur', hide);
+  });
+
+  container.querySelectorAll<HTMLButtonElement>('[data-bar-weekday]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const iso = Number(button.dataset.barWeekday);
+      if (selected.has(iso)) selected.delete(iso);
+      else selected.add(iso);
+      renderBars(containerId, points, unit);
+    });
+  });
 }
 
 function applyDataset(records: VotdRecord[]) {
@@ -1263,10 +1506,6 @@ function applyDataset(records: VotdRecord[]) {
   const archiveYears = document.querySelector('.votd-archive__years');
   if (archiveYears) {
     const groups = archiveGroups(records);
-    const latestYear = Number(latest?.curatedAt.slice(0, 4));
-    const editionLabel = Number.isFinite(latestYear)
-      ? `Best of ${latestYear}, Best of ${latestYear + 1}`
-      : 'annual editions';
     archiveYears.innerHTML =
       groups
         .map(
@@ -1291,8 +1530,7 @@ function applyDataset(records: VotdRecord[]) {
           </div>
         </div>`,
         )
-        .join('') +
-      `<p class="votd-archive__future">Future annual collections — ${editionLabel} — will build on this same month-and-year index.</p>`;
+        .join('');
   }
 }
 
@@ -1323,18 +1561,6 @@ function bindSearch() {
     render();
     searchInput.focus();
   });
-}
-
-function bindFilters() {
-  for (const button of filterButtons) {
-    button.addEventListener('click', () => {
-      const next = (button.dataset.filter as FilterKey | undefined) ?? 'all';
-      state.filter = next;
-      resetSelection();
-      updateFilterButtons();
-      render();
-    });
-  }
 }
 
 function bindSorting() {
@@ -1400,7 +1626,6 @@ function bindPagination() {
 function bindReset() {
   resetButton?.addEventListener('click', () => {
     state.query = '';
-    state.filter = 'all';
     state.sort = 'newest';
     state.month = null;
     state.monthLabel = '';
@@ -1408,7 +1633,6 @@ function bindReset() {
     if (searchInput) searchInput.value = '';
     if (sortSelect) sortSelect.value = 'newest';
     updateSearchClear();
-    updateFilterButtons();
     updateMonthUi();
     render();
   });
@@ -1484,7 +1708,6 @@ async function boot() {
 
   if (!bound) {
     bindSearch();
-    bindFilters();
     bindSorting();
     bindArchiveMonths();
     bindPagination();
@@ -1510,7 +1733,6 @@ async function boot() {
     applyDataset(records);
 
     updateSearchClear();
-    updateFilterButtons();
     updateMonthUi();
     render();
     renderGrowthChart();

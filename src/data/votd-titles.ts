@@ -60,6 +60,10 @@ export function humanizeSlug(slug: string): string {
     .replace(/[_\-]+/g, ' ')
     // "SalesvsProfit" → "Sales vs Profit".
     .replace(/([a-z])vs([A-Z])/g, '$1 vs $2')
+    // "PointsbyDriverandRace" → "Points by Driver and Race": split glued
+    // stop words when they sit between lowercase and uppercase runs. Runs
+    // before the camel-case split, while the capital after them still exists.
+    .replace(/([a-z]{3})(and|by|with|for|the|of|from)(?=[A-Z])/g, '$1 $2 ')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     // "Hour48Four" → "Hour 48 Four", but leave short codes such as "B2VB" whole.
     .replace(/([a-z])(\d+)([A-Z])/g, '$1 $2 $3')

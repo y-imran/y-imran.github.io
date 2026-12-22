@@ -13,6 +13,7 @@
  */
 
 import { getVotdDataset, topBy } from '../src/data/votd.ts';
+import { humanizeSlug } from '../src/data/votd-titles.ts';
 import {
   buildGrowthTimeline,
   countTicks,
@@ -191,6 +192,15 @@ check(
   timeline.at(-1)?.growth ?? null,
   273,
 );
+
+// Glued words in a workbook slug must still read as a sentence.
+check(
+  'Title keeps codes and splits glued words',
+  humanizeSlug('B2VB2026WEEK24F12026PointsbyDriverandRaceWeekend'),
+  'B2VB2026 WEEK24 F12026 Points by Driver and Race Weekend',
+);
+check('Title keeps short codes whole', humanizeSlug('B2VB-W18USSeasonalFlowerBlooms'), 'B2VB W18 US Seasonal Flower Blooms');
+check('Title keeps plain camel case', humanizeSlug('LegoVoronoi'), 'Lego Voronoi');
 
 console.log(
   `\n${failures === 0 ? 'All checks passed.' : `${failures} check(s) failed.`}\n`,

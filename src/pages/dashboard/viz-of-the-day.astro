@@ -105,7 +105,7 @@ const feedUrl = (
                 </div>
                 <div class="votd-spotlight__stat">
                   <span class="value"><span class="votd-skeleton votd-skeleton--num" aria-hidden="true"></span></span>
-                  <span class="label">Latest Favorites</span>
+                  <span class="label">Total Reactions</span>
                 </div>
               </div>
 
@@ -121,15 +121,12 @@ const feedUrl = (
       <!-- Awards stage: top three by engagement (cards rendered client-side) -->
       <section class="votd-section" id="awards" aria-labelledby="awards-heading">
         <div class="votd-container">
-          <div class="votd-section__head votd-reveal">
+          <div class="votd-section__head votd-section__head--ruled votd-reveal">
             <div>
               <p class="votd-section__eyebrow">The Awards Stage</p>
               <h2 class="votd-section__title" id="awards-heading">Standout Achievements</h2>
             </div>
-            <p class="votd-section__desc">
-              Every engagement measure, ranked. The top three honorees for each achievement,
-              taken straight from the snapshot data.
-            </p>
+            <p class="votd-section__desc">The top three honorees for each achievement.</p>
           </div>
 
           <div class="votd-achievements">
@@ -159,15 +156,6 @@ const feedUrl = (
                 </section>
               ))}
           </div>
-
-          <p class="votd-snapshot-note">
-            <i data-lucide="info" aria-hidden="true"></i>
-            <span>
-              Views and favorites are snapshot totals, not unique visitors. Growth is the
-              difference between the first and latest recorded capture, and measurement
-              periods vary by visualization.
-            </span>
-          </p>
         </div>
       </section>
 
@@ -177,12 +165,12 @@ const feedUrl = (
           <div class="votd-section__head votd-reveal">
             <div>
               <p class="votd-section__eyebrow">The Long View</p>
-              <h2 class="votd-section__title" id="growth-heading">Views After the Feature</h2>
+              <h2 class="votd-section__title" id="growth-heading">Views Growth</h2>
+              <p class="votd-bars__tagline">
+                Each honoree&rsquo;s views tracked from the count when it was featured to
+                its latest capture.
+              </p>
             </div>
-            <p class="votd-section__desc">
-              Every honoree tracked from the view count it had when it was featured to its
-              latest capture. Scroll sideways for the full range.
-            </p>
           </div>
 
           <div
@@ -201,6 +189,60 @@ const feedUrl = (
         </div>
       </section>
 
+      <!-- View change bars -->
+      <section class="votd-section" id="view-change" aria-labelledby="view-change-heading">
+        <div class="votd-container">
+          <div class="votd-section__head votd-reveal">
+            <div>
+              <p class="votd-section__eyebrow">The Daily Pattern</p>
+              <h2 class="votd-section__title" id="view-change-heading">
+                View Growth by Date
+              </h2>
+              <p class="votd-bars__tagline">
+                How each Viz of the Day&rsquo;s view count changed from the moment it was
+                first featured until the next Viz of the Day was published.
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="votd-bars votd-reveal"
+            id="votd-growth-bars"
+            role="region"
+            aria-label="View change per VOTD feature date"
+          >
+            <div class="votd-skeleton votd-skeleton--chart" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reaction change bars -->
+      <section class="votd-section" id="reaction-change" aria-labelledby="reaction-change-heading">
+        <div class="votd-container">
+          <div class="votd-section__head votd-reveal">
+            <div>
+              <p class="votd-section__eyebrow">The Reaction Pulse</p>
+              <h2 class="votd-section__title" id="reaction-change-heading">
+                Reaction Growth by Date
+              </h2>
+              <p class="votd-bars__tagline">
+                How each Viz of the Day&rsquo;s reactions grew from the moment it was first
+                featured until the next Viz of the Day was published.
+              </p>
+            </div>
+          </div>
+
+          <div
+            class="votd-bars votd-reveal"
+            id="votd-reaction-bars"
+            role="region"
+            aria-label="Total reaction change per VOTD feature date"
+          >
+            <div class="votd-skeleton votd-skeleton--chart" aria-hidden="true"></div>
+          </div>
+        </div>
+      </section>
+
       <!-- Honoree collection -->
       <section class="votd-section" id="collection" aria-labelledby="collection-heading">
         <div class="votd-container">
@@ -208,11 +250,11 @@ const feedUrl = (
             <div>
               <p class="votd-section__eyebrow">The Honoree Collection</p>
               <h2 class="votd-section__title" id="collection-heading">Explore Every VOTD</h2>
+              <p class="votd-bars__tagline">
+                Every Viz of the Day in one archive &mdash; search by creator or title, and
+                sort by views, growth or reactions.
+              </p>
             </div>
-            <p class="votd-section__desc">
-              Browse the full archive by creator, achievement or capture month. Every card
-              opens its own snapshot record and Tableau visualization.
-            </p>
           </div>
 
           <div class="votd-toolbar">
@@ -253,21 +295,6 @@ const feedUrl = (
             </div>
 
             <div class="votd-toolbar__row">
-              <div class="votd-filter-group" role="group" aria-label="Filter honorees by achievement">
-                <button class="votd-filter" type="button" data-filter="all" aria-pressed="true">
-                  All Honorees
-                </button>
-                <button class="votd-filter" type="button" data-filter="views" aria-pressed="false">
-                  View Growth
-                </button>
-                <button class="votd-filter" type="button" data-filter="favorites" aria-pressed="false">
-                  Favorites
-                </button>
-                <button class="votd-filter" type="button" data-filter="love" aria-pressed="false">
-                  Love
-                </button>
-              </div>
-
               <div class="votd-toolbar__meta">
                 <p class="votd-result-count" id="votd-count" role="status" aria-live="polite">
                   Loading honorees&hellip;
@@ -348,11 +375,11 @@ const feedUrl = (
             <div>
               <p class="votd-section__eyebrow">Historical Archive</p>
               <h2 class="votd-section__title" id="archive-heading">Preserving Every Honour</h2>
+              <p class="votd-bars__tagline">
+                Every feature since the first Viz of the Day, grouped by the month it was
+                captured.
+              </p>
             </div>
-            <p class="votd-section__desc">
-              A permanent record of each feature, organised by capture month and ready for
-              annual collections.
-            </p>
           </div>
 
           <div class="votd-archive votd-reveal">
@@ -363,9 +390,7 @@ const feedUrl = (
               </p>
               <h3 class="votd-archive__title">Every feature, kept for the record.</h3>
               <p class="votd-archive__copy">
-                This archive is structured to grow. Year and month groupings already power the
-                collection filters, so annual editions such as &ldquo;Best of&nbsp;2026&rdquo;
-                can be added without redesigning the Hall of Fame.
+                Pick a month to filter the collection down to the honorees featured in it.
               </p>
 
               <div class="votd-archive__meta">
