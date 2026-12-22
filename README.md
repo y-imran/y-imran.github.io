@@ -9,8 +9,10 @@ An independent recognition platform for Tableau's Viz of the Day, live at
 
 It is a standalone editorial experience — not a conventional BI dashboard — with a latest-honoree
 spotlight, an engagement-filtered top-three achievements leaderboard, a searchable/filterable
-collection and a month/year archive. Every metric is derived from
-`src/data/viz_of_the_day.json`.
+collection and a month/year archive. It renders **fully in the browser**: the page ships only a
+skeleton shell, fetches the live rows from the n8n webhook on every load, and nothing is baked in
+at build time (`src/data/viz_of_the_day.json` stays as the schema contract and validation
+benchmark).
 
 Open it from **Dashboards → VOTD** (the dashboard tabs are All, Makeover Monday and VOTD).
 

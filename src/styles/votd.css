@@ -2580,3 +2580,122 @@ html:not(.js) .votd-month {
     font-size: 12.5px;
   }
 }
+
+/*-----------------------------------*\
+  #LOADING SKELETONS + LIVE FEED STATUS
+\*-----------------------------------*/
+
+.votd-skeleton {
+  display: block;
+  overflow: hidden;
+  border-radius: 8px;
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.04) 40%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(255, 255, 255, 0.04) 60%
+  );
+  background-size: 200% 100%;
+  animation: votd-shimmer 1.5s linear infinite;
+}
+
+@keyframes votd-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .votd-skeleton {
+    animation: none;
+  }
+}
+
+.votd-skeleton--media {
+  width: 100%;
+  min-height: 220px;
+  border-radius: 0;
+}
+
+.votd-skeleton--eyebrow {
+  width: 120px;
+  height: 12px;
+}
+
+.votd-skeleton--title {
+  width: 72%;
+  height: 32px;
+  margin-top: 14px;
+}
+
+.votd-skeleton--line {
+  width: 40%;
+  height: 14px;
+  margin-top: 10px;
+}
+
+.votd-skeleton--num {
+  width: 64px;
+  height: 20px;
+}
+
+.votd-skeleton--btn {
+  width: 168px;
+  height: 40px;
+  border-radius: 999px;
+}
+
+.votd-skeleton--card {
+  width: 100%;
+  min-height: 150px;
+  border-radius: var(--v-radius);
+}
+
+.votd-skeleton--head {
+  width: 80%;
+  height: 14px;
+}
+
+.votd-skeleton--stat {
+  height: 34px;
+}
+
+.votd-skeleton--chart {
+  min-height: 260px;
+}
+
+.votd-skeleton--meta {
+  width: 90px;
+  height: 16px;
+}
+
+.votd-skeleton--chip {
+  width: 110px;
+  height: 30px;
+  border-radius: 999px;
+}
+
+.votd-feed-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 36px;
+  padding: 14px 18px;
+  border: 1px solid var(--v-pink);
+  border-radius: var(--v-radius);
+  background: rgba(240, 139, 155, 0.08);
+}
+
+.votd-feed-status[hidden] {
+  display: none;
+}
+
+.votd-feed-status__text {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--v-pink);
+  font-size: 13.5px;
+  line-height: 1.4;
+}

@@ -1,116 +1,20 @@
 ---
 import VotdLayout from '@src/layouts/VotdLayout.astro';
-import { getVotdDataset, type VotdRecord } from '@data/votd';
-import { engagementMetrics, topEngagement } from '@data/votd-metrics';
+import { engagementMetrics } from '@data/votd-metrics';
 
-const { records, latest, aggregates } = getVotdDataset();
+/**
+ * Full client-side dashboard: this page ships only the static shell and
+ * skeleton placeholders. Every metric is fetched live from the n8n feed
+ * by `src/scripts/votd-hall-of-fame.ts` and rendered in the browser.
+ */
 
 const pageSize = 6;
 
-const numberFormatter = new Intl.NumberFormat('en-US');
-const dateFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-const shortDateFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  year: 'numeric',
-  timeZone: 'UTC',
-});
-const monthFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'long',
-  timeZone: 'UTC',
-});
-
-const toUtcDate = (isoDate: string) => new Date(`${isoDate}T00:00:00Z`);
-const formatNumber = (value: number | null) =>
-  value === null ? '—' : numberFormatter.format(value);
-const formatSigned = (value: number | null) => {
-  if (value === null) return '—';
-  return value > 0 ? `+${numberFormatter.format(value)}` : numberFormatter.format(value);
-};
-const formatDate = (isoDate: string) => dateFormatter.format(toUtcDate(isoDate));
-const formatShortDate = (isoDate: string) =>
-  shortDateFormatter.format(toUtcDate(isoDate)).toUpperCase();
-
-const profileUrl = (record: VotdRecord) =>
-  `https://public.tableau.com/app/profile/${encodeURIComponent(record.authorProfile)}`;
-
-/*
- * Standout Achievements are ranked from the snapshot model, never picked by
- * hand. Every engagement measure is shown on the page with its own heading:
- * top three honorees for each, plus the full view-growth timeline in the
- * "Most View Growth" block. Ties are broken in `topEngagement`.
- */
-const formatEngagementValue = (
-  metric: (typeof engagementMetrics)[number],
-  value: number | null,
-) => (metric.signed ? formatSigned(value) : formatNumber(value));
-
-/* Archive index: grouped by year, then by capture month. */
-interface ArchiveMonth {
-  key: string;
-  label: string;
-  count: number;
-}
-interface ArchiveYear {
-  year: string;
-  count: number;
-  months: ArchiveMonth[];
-}
-
-const monthIndex = new Map<string, ArchiveMonth>();
-for (const record of records) {
-  const [year, month] = record.curatedAt.split('-');
-  if (!year || !month) continue;
-  const key = `${year}-${month}`;
-  const existing = monthIndex.get(key);
-  if (existing) {
-    existing.count += 1;
-  } else {
-    monthIndex.set(key, {
-      key,
-      label: monthFormatter.format(toUtcDate(`${key}-01`)),
-      count: 1,
-    });
-  }
-}
-
-const archiveYears: ArchiveYear[] = [];
-for (const month of [...monthIndex.values()].sort((a, b) => b.key.localeCompare(a.key))) {
-  const year = month.key.slice(0, 4);
-  const bucket = archiveYears.find((entry) => entry.year === year);
-  if (bucket) {
-    bucket.count += month.count;
-    bucket.months.push(month);
-  } else {
-    archiveYears.push({ year, count: month.count, months: [month] });
-  }
-}
-
-const archiveYear = aggregates.latestCuratedAt
-  ? aggregates.latestCuratedAt.slice(0, 4)
-  : '';
-const nextArchiveYear = archiveYear ? String(Number(archiveYear) + 1) : '';
-
-const captureWindow =
-  aggregates.earliestCuratedAt && aggregates.latestCuratedAt
-    ? `${formatShortDate(aggregates.earliestCuratedAt)} – ${formatShortDate(aggregates.latestCuratedAt)}`
-    : '—';
-
-const payload = {
-  records,
-  pageSize,
-  externalDataUrl: (
-    (import.meta.env as unknown as Record<string, string | undefined>)
-      .PUBLIC_VOTD_DATA_URL ?? ''
-  ).trim(),
-};
-
-const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
+/** Baked in at build time; read by the client script. Empty = feed disabled. */
+const feedUrl = (
+  (import.meta.env as unknown as Record<string, string | undefined>)
+    .PUBLIC_VOTD_DATA_URL ?? ''
+).trim();
 ---
 
 <VotdLayout
@@ -136,13 +40,11 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
           <a class="votd-topnav__link" href="#collection">Honorees</a>
           <a class="votd-topnav__link" href="#archive">Archive</a>
           <a class="votd-topnav__back" href="/">
-            Portfolio
-            <i data-lucide="arrow-up-right" aria-hidden="true"></i>
+            Portfolio<i data-lucide="arrow-up-right" aria-hidden="true"></i>
           </a>
         </nav>
       </div>
     </header>
-
     <main>
       <!-- Hero -->
       <section class="votd-hero" aria-labelledby="votd-title">
@@ -174,6 +76,7 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
       <!-- Latest honoree -->
       <section class="votd-section" id="spotlight" aria-labelledby="spotlight-heading">
         <div class="votd-container">
+          <div class="votd-feed-status" id="votd-feed-status" hidden></div>
           <div class="votd-section__head votd-reveal">
             <div>
               <p class="votd-section__eyebrow">Latest Honoree</p>
@@ -185,65 +88,37 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
             </p>
           </div>
 
-          <article class="votd-spotlight votd-reveal">
+          <article class="votd-spotlight votd-reveal" aria-busy="true">
             <div class="votd-spotlight__media">
-              <img
-                src={latest.imageUrl}
-                alt={`Viz of the Day by ${latest.authorName}, curated ${formatDate(latest.curatedAt)}`}
-                width="800"
-                height="450"
-                loading="eager"
-                fetchpriority="high"
-                data-votd-img
-              />
-              <span class="votd-spotlight__badge">
-                <i data-lucide="trophy" aria-hidden="true"></i>
-                Viz of the Day
-              </span>
+              <span class="votd-skeleton votd-skeleton--media" aria-hidden="true"></span>
             </div>
 
             <div class="votd-spotlight__content">
-              <p class="votd-spotlight__date">Featured {formatDate(latest.curatedAt)}</p>
-              <h3 class="votd-spotlight__title">{latest.title}</h3>
-              <p class="votd-spotlight__creator">{latest.authorName}</p>
+              <span class="votd-skeleton votd-skeleton--eyebrow" aria-hidden="true"></span>
+              <span class="votd-skeleton votd-skeleton--title" aria-hidden="true"></span>
+              <span class="votd-skeleton votd-skeleton--line" aria-hidden="true"></span>
 
               <div class="votd-spotlight__stats">
                 <div class="votd-spotlight__stat">
-                  <span class="value">{formatNumber(latest.lastViews)}</span>
+                  <span class="value"><span class="votd-skeleton votd-skeleton--num" aria-hidden="true"></span></span>
                   <span class="label">Latest Views</span>
                 </div>
                 <div class="votd-spotlight__stat">
-                  <span class="value">{formatNumber(latest.lastFavorites)}</span>
+                  <span class="value"><span class="votd-skeleton votd-skeleton--num" aria-hidden="true"></span></span>
                   <span class="label">Latest Favorites</span>
                 </div>
               </div>
 
               <div class="votd-spotlight__actions">
-                <a
-                  class="votd-btn votd-btn--gold"
-                  href={latest.vizUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Explore Visualization
-                  <i data-lucide="external-link" aria-hidden="true"></i>
-                </a>
-                <a
-                  class="votd-btn votd-btn--outline"
-                  href={profileUrl(latest)}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  Creator Profile
-                  <i data-lucide="user-round" aria-hidden="true"></i>
-                </a>
+                <span class="votd-skeleton votd-skeleton--btn" aria-hidden="true"></span>
+                <span class="votd-skeleton votd-skeleton--btn" aria-hidden="true"></span>
               </div>
             </div>
           </article>
         </div>
       </section>
 
-      <!-- Awards stage: top three by engagement -->
+      <!-- Awards stage: top three by engagement (cards rendered client-side) -->
       <section class="votd-section" id="awards" aria-labelledby="awards-heading">
         <div class="votd-container">
           <div class="votd-section__head votd-reveal">
@@ -276,29 +151,10 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
                       <p class="votd-achievement__desc">{metric.caption}</p>
                     </div>
                   </header>
-                  <div class="votd-awards">
-                    {topEngagement(records, metric).map((record, index) => (
-                      <article
-                        class:list={['votd-award', index === 0 && 'votd-award--leader']}
-                      >
-                        <div class="votd-award__top">
-                          <span class="votd-award__num" aria-hidden="true">
-                            {String(index + 1).padStart(2, '0')}
-                          </span>
-                          <span class="votd-award__icon" aria-hidden="true">
-                            <i data-lucide={metric.icon}></i>
-                          </span>
-                        </div>
-                        <h4 class="votd-award__name">{record.title}</h4>
-                        <p class="votd-award__author">{record.authorName}</p>
-                        <p class="votd-award__metric">
-                          {formatEngagementValue(metric, metric.value(record))}
-                        </p>
-                        <p class="votd-award__context">
-                          VOTD &middot; {formatDate(record.curatedAt)}
-                        </p>
-                      </article>
-                    ))}
+                  <div class="votd-awards" data-award-metric={metric.key}>
+                    <span class="votd-skeleton votd-skeleton--card" aria-hidden="true"></span>
+                    <span class="votd-skeleton votd-skeleton--card" aria-hidden="true"></span>
+                    <span class="votd-skeleton votd-skeleton--card" aria-hidden="true"></span>
                   </div>
                 </section>
               ))}
@@ -335,6 +191,7 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
             role="region"
             aria-label="View growth timeline by VOTD feature date"
           >
+            <div class="votd-skeleton votd-skeleton--chart" aria-hidden="true"></div>
             <noscript>
               <p class="votd-growth__empty">
                 Enable JavaScript to load the view-growth timeline.
@@ -413,7 +270,7 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
 
               <div class="votd-toolbar__meta">
                 <p class="votd-result-count" id="votd-count" role="status" aria-live="polite">
-                  Showing 1–{Math.min(pageSize, records.length)} of {records.length} honorees
+                  Loading honorees&hellip;
                 </p>
                 <span class="votd-active-month" id="votd-active-month" hidden>
                   <span id="votd-active-month-label"></span>
@@ -425,17 +282,39 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
             </div>
           </div>
 
-          <div class="votd-grid" id="votd-grid"></div>
+          <div class="votd-grid" id="votd-grid">
+            {Array.from({ length: pageSize }).map(() => (
+              <article class="votd-card" aria-hidden="true">
+                <div class="votd-card__media">
+                  <span class="votd-skeleton votd-skeleton--media" aria-hidden="true"></span>
+                </div>
+                <div class="votd-card__body">
+                  <div class="votd-card__head">
+                    <span class="votd-skeleton votd-skeleton--head" aria-hidden="true"></span>
+                    <span class="votd-skeleton votd-skeleton--line" aria-hidden="true"></span>
+                  </div>
+                  <div class="votd-card__stats">
+                    <span class="votd-skeleton votd-skeleton--stat" aria-hidden="true"></span>
+                    <span class="votd-skeleton votd-skeleton--stat" aria-hidden="true"></span>
+                    <span class="votd-skeleton votd-skeleton--stat" aria-hidden="true"></span>
+                  </div>
+                  <div class="votd-card__actions">
+                    <span class="votd-skeleton votd-skeleton--btn" aria-hidden="true"></span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
 
           <noscript>
             <div class="votd-empty">
               <span class="votd-empty__icon" aria-hidden="true">
                 <i data-lucide="archive"></i>
               </span>
-              <p class="votd-empty__title">The collection needs JavaScript</p>
+              <p class="votd-empty__title">JavaScript is required</p>
               <p class="votd-empty__text">
-                Enable JavaScript to search, filter and open the snapshot details for each
-                honoree. The awards and spotlight above remain available without it.
+                The Hall of Fame loads every metric live from its data feed in your browser.
+                Enable JavaScript to view the honorees, achievements and timeline.
               </p>
             </div>
           </noscript>
@@ -480,62 +359,42 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
             <div>
               <p class="votd-archive__kicker">
                 <i data-lucide="archive" aria-hidden="true"></i>
-                <span id="votd-archive-count">{records.length} Honorees Preserved</span>
+                <span id="votd-archive-count">Loading the archive&hellip;</span>
               </p>
               <h3 class="votd-archive__title">Every feature, kept for the record.</h3>
               <p class="votd-archive__copy">
                 This archive is structured to grow. Year and month groupings already power the
-                collection filters, so annual editions such as{' '}
-                {archiveYear ? `Best of ${archiveYear}` : 'annual collections'} can be added
-                without redesigning the Hall of Fame.
+                collection filters, so annual editions such as &ldquo;Best of&nbsp;2026&rdquo;
+                can be added without redesigning the Hall of Fame.
               </p>
 
               <div class="votd-archive__meta">
                 <div>
                   <span>Capture Window</span>
-                  <strong data-archive-meta="window">{captureWindow}</strong>
+                  <strong data-archive-meta="window"><span class="votd-skeleton votd-skeleton--meta" aria-hidden="true"></span></strong>
                 </div>
                 <div>
                   <span>Creators Recognized</span>
-                  <strong data-archive-meta="creators">{formatNumber(aggregates.totalCreators)}</strong>
+                  <strong data-archive-meta="creators"><span class="votd-skeleton votd-skeleton--meta" aria-hidden="true"></span></strong>
                 </div>
                 <div>
                   <span>Visualizations</span>
-                  <strong data-archive-meta="vizzes">{formatNumber(aggregates.totalVotds)}</strong>
+                  <strong data-archive-meta="vizzes"><span class="votd-skeleton votd-skeleton--meta" aria-hidden="true"></span></strong>
                 </div>
               </div>
             </div>
 
             <div class="votd-archive__years">
-              {archiveYears.map((year) => (
-                <div class="votd-archive__year-group">
-                  <div class="votd-archive__year-head">
-                    <h3 class="votd-archive__year">{year.year}</h3>
-                    <span class="votd-archive__year-count">
-                      {year.count} {year.count === 1 ? 'feature' : 'features'}
-                    </span>
-                  </div>
-                  <div class="votd-archive__months" role="group" aria-label={`Filter honorees from ${year.year}`}>
-                    {year.months.map((month) => (
-                      <button
-                        class="votd-month"
-                        type="button"
-                        data-month={month.key}
-                        data-month-label={`${month.label} ${year.year}`}
-                        aria-pressed="false"
-                      >
-                        {month.label}
-                        <span class="votd-month__count">{month.count}</span>
-                      </button>
-                    ))}
-                  </div>
+              <div class="votd-archive__year-group">
+                <div class="votd-archive__year-head">
+                  <span class="votd-skeleton votd-skeleton--head" aria-hidden="true"></span>
                 </div>
-              ))}
-              <p class="votd-archive__future">
-                {archiveYear
-                  ? `Future annual collections — Best of ${archiveYear}, Best of ${nextArchiveYear} — will build on this same month-and-year index.`
-                  : 'Future annual collections will build on this same month-and-year index.'}
-              </p>
+                <div class="votd-archive__months">
+                  <span class="votd-skeleton votd-skeleton--chip" aria-hidden="true"></span>
+                  <span class="votd-skeleton votd-skeleton--chip" aria-hidden="true"></span>
+                  <span class="votd-skeleton votd-skeleton--chip" aria-hidden="true"></span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -555,7 +414,7 @@ const serializedPayload = JSON.stringify(payload).replace(/</g, '\\u003c');
     </footer>
   </div>
 
-  <script is:inline type="application/json" id="votd-data" set:html={serializedPayload}></script>
+  <script is:inline set:html={`window.VOTD_FEED_URL = ${JSON.stringify(feedUrl)};`}></script>
   <script>
     import '@src/scripts/votd-hall-of-fame';
   </script>
