@@ -22,12 +22,10 @@ import {
   X,
 } from 'lucide';
 import {
-  buildGrowthTimeline,
   countTicks,
   engagementMetrics,
   topEngagement,
   type EngagementMetric,
-  type GrowthDay,
 } from '../data/votd-metrics';
 import { humanizeSlug } from '../data/votd-titles';
 
@@ -133,13 +131,12 @@ const longDateFormatter = new Intl.DateTimeFormat('en-US', {
   year: 'numeric',
   timeZone: 'UTC',
 });
-const monthDayFormatter = new Intl.DateTimeFormat('en-US', {
-  month: 'short',
-  day: 'numeric',
-  timeZone: 'UTC',
-});
 const weekdayFormatter = new Intl.DateTimeFormat('en-US', {
   weekday: 'short',
+  timeZone: 'UTC',
+});
+const monthNameFormatter = new Intl.DateTimeFormat('en-US', {
+  month: 'long',
   timeZone: 'UTC',
 });
 
@@ -882,14 +879,14 @@ function renderSpotlight(latest: VotdRecord): string {
 }
 
 /** Top-three honoree cards for one engagement measure. */
-function awardCardMarkup(metric: EngagementMetric, record: VotdRecord, index: number): string {
+function awardCardMarkup(metric: EngagementMetric, record: VotdRecord): string {
   const value = metric.value(record);
   const text = metric.signed ? formatSigned(value) : formatNumber(value);
 
   return `
-    <article class="votd-award${index === 0 ? ' votd-award--leader' : ''}">
+    <article class="votd-award votd-award--leader">
       <div class="votd-award__top">
-        <span class="votd-award__num" aria-hidden="true">${String(index + 1).padStart(2, '0')}</span>
+        <span class="votd-award__label">${escapeHtml(metric.label)}</span>
         <span class="votd-award__icon" aria-hidden="true">
           <i data-lucide="${metric.icon}"></i>
         </span>
@@ -901,16 +898,18 @@ function awardCardMarkup(metric: EngagementMetric, record: VotdRecord, index: nu
     </article>`;
 }
 
-/** Fill the skeleton card slots of each Standout Achievements block. */
+/** One winner card per engagement measure, in a single row. */
 function renderAwards(records: VotdRecord[]): void {
-  for (const metric of engagementMetrics) {
-    if (metric.key === 'viewGrowth') continue;
-    const slot = document.querySelector<HTMLElement>(`[data-award-metric="${metric.key}"]`);
-    if (!slot) continue;
-    slot.innerHTML = topEngagement(records, metric)
-      .map((record, index) => awardCardMarkup(metric, record, index))
-      .join('');
-  }
+  const row = document.getElementById('votd-awards');
+  if (!row) return;
+
+  row.innerHTML = engagementMetrics
+    .filter((metric) => metric.key !== 'viewGrowth')
+    .map((metric) => {
+      const [record] = topEngagement(records, metric, 1);
+      return record ? awardCardMarkup(metric, record) : '';
+    })
+    .join('');
 }
 
 function archiveGroups(records: VotdRecord[]) {
@@ -954,281 +953,6 @@ function archiveGroups(records: VotdRecord[]) {
   }
 
   return groups;
-}
-
-function growthRowMarkup(day: GrowthDay, axisEnd: number, isLatest: boolean): string {
-  const percent = day.percent;
-  const date = new Date(`${day.date}T00:00:00Z`);
-  const weekday = weekdayFormatter.format(date).toUpperCase();
-  const percentLabel = formatPercent(percent);
-  const creators = day.creators.join(' · ');
-  const countLabel = `${day.count} ${day.count === 1 ? 'VOTD' : 'VOTDs'}`;
-  const ratio = (value: number | null) =>
-    axisEnd > 0 && value !== null ? Math.min(Math.max(value / axisEnd, 0), 1) : 0;
-  const startPct = ratio(day.initialViews) * 100;
-  const endPct = ratio(day.lastViews) * 100;
-  const left = Math.min(startPct, endPct);
-  const width = Math.abs(endPct - startPct);
-  const empty = percent === null ? ' is-empty' : '';
-  const ariaLabel = `${formatLongDate(day.date)}, ${weekday}. ${countLabel}: ${creators}. ${formatNumber(
-    day.initialViews,
-  )} views when featured, ${formatNumber(day.lastViews)} latest, ${percentLabel} increase (${formatSigned(
-    day.growth,
-  )} views).`;
-
-  return `
-    <div
-      class="votd-growth__row${isLatest ? ' is-latest' : ''}${empty}"
-      data-growth-bar
-      data-date="${day.date}"
-      tabindex="0"
-      role="group"
-      aria-label="${escapeHtml(ariaLabel)}"
-    >
-      <div class="votd-growth__meta">
-        <span class="votd-growth__date"><strong>${monthDayFormatter
-          .format(date)
-          .toUpperCase()}</strong><span>${weekday}</span></span>
-        <span class="votd-growth__start">${formatNumber(day.initialViews)}</span>
-      </div>
-      <div class="votd-growth__track">
-        <span class="votd-growth__line" style="left:${left.toFixed(
-          3,
-        )}%;width:${width.toFixed(3)}%"></span>
-        <span class="votd-growth__dot votd-growth__dot--start" style="left:${startPct.toFixed(
-          3,
-        )}%"></span>
-        ${
-          percent === null
-            ? ''
-            : `<span class="votd-growth__dot votd-growth__dot--end" style="left:${endPct.toFixed(
-                3,
-              )}%"></span>
-        <span class="votd-growth__dot-label" style="left:calc(${endPct.toFixed(
-          3,
-        )}% + 7px)">${formatNumber(day.lastViews)}</span>`
-        }
-      </div>
-    </div>`;
-}
-
-const VISIBLE_ROWS = 14;
-
-/** Fade + hint only while there is more timeline below the fold. */
-function updateGrowthScrollCue() {
-  const scroll = document.getElementById('votd-growth-scroll');
-  const viewport = scroll?.closest<HTMLElement>('.votd-growth__viewport');
-  if (!scroll || !viewport) return;
-
-  const moreBelow = scroll.scrollHeight > scroll.clientHeight + 2;
-  const atBottom = scroll.scrollTop + scroll.clientHeight >= scroll.scrollHeight - 2;
-  const moreRight = scroll.scrollWidth > scroll.clientWidth + 2;
-  const atRight = scroll.scrollLeft + scroll.clientWidth >= scroll.scrollWidth - 2;
-
-  viewport.classList.toggle('is-end', !moreBelow || atBottom);
-  viewport.classList.toggle('is-end-x', !moreRight || atRight);
-}
-
-function bindGrowthScrollCue() {
-  const scroll = document.getElementById('votd-growth-scroll');
-  if (!scroll || scroll.dataset.scrollBound === 'true') return;
-
-  scroll.dataset.scrollBound = 'true';
-  scroll.addEventListener('scroll', () => {
-    hideGrowthTooltip();
-    updateGrowthScrollCue();
-  });
-  window.addEventListener('resize', updateGrowthScrollCue, { passive: true });
-
-  requestAnimationFrame(updateGrowthScrollCue);
-}
-
-function hideGrowthTooltip() {
-  const tooltip = document.getElementById('votd-growth-tooltip');
-  if (tooltip) tooltip.hidden = true;
-}
-
-function showGrowthTooltip(bar: HTMLElement) {
-  const chart = document.getElementById('votd-growth-chart');
-  const tooltip = document.getElementById('votd-growth-tooltip');
-  if (!chart || !tooltip || !bar.dataset.date) return;
-
-  const date = new Date(`${bar.dataset.date}T00:00:00Z`);
-  const vizzes = growthTips.get(bar.dataset.date ?? '') ?? [];
-
-  tooltip.innerHTML = `
-    <strong>${escapeHtml(longDateFormatter.format(date))} &middot; ${escapeHtml(
-      weekdayFormatter.format(date).toUpperCase(),
-    )}</strong>
-    ${vizzes
-      .map(
-        (viz) => `<div class="votd-bars__tip-viz">
-          <p class="votd-bars__tip-name">${escapeHtml(viz.title)}</p>
-          <p class="votd-bars__tip-author">${escapeHtml(viz.author)}</p>
-          <span class="votd-bars__tip-rule" aria-hidden="true"></span>
-          <div class="votd-bars__tip-row"><span>When featured</span><strong>${formatNumber(
-            viz.initial,
-          )}</strong></div>
-          <div class="votd-bars__tip-row"><span>Latest views</span><strong>${formatNumber(
-            viz.last,
-          )}</strong></div>
-          <div class="votd-bars__tip-row"><span>Views gained</span><strong>${formatSigned(
-            viz.initial !== null && viz.last !== null ? viz.last - viz.initial : null,
-          )}</strong></div>
-        </div>`,
-      )
-      .join('')}`;
-
-  const chartRect = chart.getBoundingClientRect();
-  const barRect = bar.getBoundingClientRect();
-  const left = Math.min(
-    Math.max(barRect.left - chartRect.left + barRect.width / 2, 105),
-    chartRect.width - 105,
-  );
-  const top = Math.max(barRect.top - chartRect.top - 10, 52);
-
-  tooltip.style.left = `${left}px`;
-  tooltip.style.top = `${top}px`;
-  tooltip.hidden = false;
-}
-
-function bindGrowthChartInteractions() {
-  const chart = document.getElementById('votd-growth-chart');
-  if (!chart || chart.dataset.growthBound === 'true') return;
-
-  chart.dataset.growthBound = 'true';
-
-  chart.addEventListener('pointerover', (event) => {
-    const bar = (event.target as Element).closest<HTMLElement>('[data-growth-bar]');
-    if (bar) showGrowthTooltip(bar);
-  });
-
-  chart.addEventListener('pointerout', (event) => {
-    const bar = (event.target as Element).closest<HTMLElement>('[data-growth-bar]');
-    const related = event.relatedTarget as Node | null;
-    if (bar && (!related || !bar.contains(related))) hideGrowthTooltip();
-  });
-
-  chart.addEventListener('focusin', (event) => {
-    const bar = (event.target as Element).closest<HTMLElement>('[data-growth-bar]');
-    if (bar) showGrowthTooltip(bar);
-  });
-
-  chart.addEventListener('focusout', () => hideGrowthTooltip());
-}
-
-type GrowthTip = {
-  title: string;
-  author: string;
-  initial: number | null;
-  last: number | null;
-};
-
-/** Per feature date, the vizzes shown in the timeline tooltip. */
-const growthTips = new Map<string, GrowthTip[]>();
-
-function renderGrowthChart() {
-  const container = document.getElementById('votd-growth-chart');
-  if (!container) return;
-
-  growthTips.clear();
-  for (const record of state.records) {
-    if (!record.curatedAt) continue;
-    const list = growthTips.get(record.curatedAt) ?? [];
-    list.push({
-      title: record.title,
-      author: record.authorName,
-      initial: record.initialViews,
-      last: record.lastViews,
-    });
-    growthTips.set(record.curatedAt, list);
-  }
-
-  const days = buildGrowthTimeline(state.records);
-  if (days.length === 0) {
-    container.innerHTML =
-      '<p class="votd-growth__empty">No view snapshots are available for this timeline.</p>';
-    return;
-  }
-
-  const axisMax = days.reduce(
-    (best, day) => Math.max(best, day.initialViews ?? 0, day.lastViews ?? 0),
-    0,
-  );
-  const ticks = countTicks(axisMax);
-  // The axis ends on the next round step above the data maximum (an evenly
-  // spaced ladder: 16,786 → 17,000). Every position is mapped against that end
-  // so ticks, grid lines and dumbbells share the same scale.
-  const axisEnd = ticks[ticks.length - 1] ?? axisMax;
-  const plotWidth = Math.max(560, Math.round(axisEnd * 0.12));
-
-  const tickLabels = ticks
-    .map((value) => {
-      const isZero = value === 0;
-      const position = axisEnd > 0 ? (value / axisEnd) * 100 : 0;
-      return `<span class="votd-growth__tick${isZero ? ' is-zero' : ''}" style="left:${position.toFixed(3)}%">${formatNumber(value)}</span>`;
-    })
-    .join('');
-
-  const gridLines = ticks
-    .map(
-      (value, index) =>
-        `<span${index === 0 ? ' class="is-zero"' : ''} style="left:${(
-          axisEnd > 0
-            ? (value / axisEnd) * 100
-            : 0
-        ).toFixed(3)}%"></span>`,
-    )
-    .join('');
-
-  // Newest feature first: the reader meets the latest honoree at the top.
-  const rows = [...days]
-    .reverse()
-    .map((day, index) => growthRowMarkup(day, axisEnd, index === 0))
-    .join('');
-
-  container.innerHTML = `
-    <div class="votd-growth__head">
-      <div class="votd-growth__side">
-        <div class="votd-growth__legend">
-          <span><i class="votd-growth__key votd-growth__key--start"></i>When featured</span>
-          <span><i class="votd-growth__key votd-growth__key--end"></i>Latest views</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="votd-growth__viewport">
-      <div
-        class="votd-growth__scroll"
-        id="votd-growth-scroll"
-        tabindex="0"
-        role="region"
-        aria-label="Views when featured versus latest views for each VOTD feature date, ${Math.min(
-          VISIBLE_ROWS,
-          days.length,
-        )} of ${days.length} rows visible. Scroll sideways for the full view range."
-      >
-        <div class="votd-growth__canvas" style="--db-plot:${plotWidth}px">
-          <div class="votd-growth__axis-row">
-            <div class="votd-growth__axis-meta"></div>
-            <div class="votd-growth__axis-scale" aria-hidden="true">${tickLabels}</div>
-          </div>
-          <div class="votd-growth__rows">
-            <div class="votd-growth__grid" aria-hidden="true">${gridLines}</div>
-            ${rows}
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="votd-growth__tooltip" id="votd-growth-tooltip" role="tooltip" hidden></div>
-`;
-
-  refreshIcons();
-  bindGrowthChartInteractions();
-  bindGrowthScrollCue();
-  renderBars('votd-growth-bars', viewPoints(state.records), 'views');
-  renderBars('votd-reaction-bars', reactionPoints(state.records), 'reactions');
 }
 
 /*------------------------------------------------------------------*\
@@ -1390,24 +1114,53 @@ function renderBars(containerId: string, points: BarPoint[], unit: string): void
         data-bar-index="${index}"
         tabindex="0"
         aria-label="${escapeHtml(`${formatLongDate(day.date)}: ${formatSigned(day.value)} ${unit}`)}"
-      ><span class="votd-bars__bar" style="height:${pct(day.value).toFixed(2)}%"></span></div>`,
+      ><span class="votd-bars__value" style="bottom:${pct(day.value).toFixed(2)}%">${formatSigned(
+        day.value,
+      )}</span><span class="votd-bars__bar" style="height:${pct(day.value).toFixed(2)}%"></span></div>`,
     )
     .join('');
 
   const labels = days
-    .map((day) => {
-      const date = new Date(`${day.date}T00:00:00Z`);
-      return `<span class="votd-bars__x"><strong>${monthDayFormatter
-        .format(date)
-        .toUpperCase()}</strong><span>${weekdayFormatter
-        .format(date)
-        .toUpperCase()}</span></span>`;
-    })
+    .map(
+      (day) =>
+        `<span class="votd-bars__x"><strong>${day.date.slice(
+          8,
+          10,
+        )}</strong><span>${weekdayFormatter
+          .format(new Date(`${day.date}T00:00:00Z`))
+          .toUpperCase()}</span></span>`,
+    )
     .join('');
+
+  // One bracket per month, spanning from the centre of its first date to the
+  // centre of its last, so neighbouring months never share an edge.
+  const months: string[] = [];
+  for (let index = 0; index < days.length; ) {
+    const key = days[index].date.slice(0, 7);
+    let end = index;
+    while (end + 1 < days.length && days[end + 1].date.slice(0, 7) === key) end += 1;
+    const left = ((index + 0.5) / days.length) * 100;
+    const width = ((end - index) / days.length) * 100;
+    months.push(
+      `<span class="votd-bars__month" style="left:${left.toFixed(3)}%;width:${width.toFixed(
+        3,
+      )}%"><span>${escapeHtml(
+        monthNameFormatter.format(new Date(`${key}-01T00:00:00Z`)),
+      )}</span></span>`,
+    );
+    index = end + 1;
+  }
 
   container.innerHTML = `
     <div class="votd-bars__head">
-      <div class="votd-bars__pills" role="group" aria-label="Filter by weekday">${pills}</div>
+      <p class="votd-bars__legend">
+        <i class="votd-bars__legend-dash" aria-hidden="true"></i>
+        Average ${formatSigned(Math.round(average))}
+      </p>
+      <div class="votd-bars__filters">
+        <span class="votd-bars__filter-label" aria-hidden="true">Filter by day</span>
+        <div class="votd-bars__pills" role="group" aria-label="Filter by weekday">${pills}</div>
+      </div>
     </div>
     <div class="votd-bars__tip" data-bars-tip role="tooltip" hidden></div>
     ${
@@ -1416,19 +1169,22 @@ function renderBars(containerId: string, points: BarPoint[], unit: string): void
         : `<div class="votd-bars__plot">
             <div class="votd-bars__axis" aria-hidden="true">${axis}</div>
             <div class="votd-bars__scroll">
-              <div class="votd-bars__canvas">
+              <div class="votd-bars__canvas" style="--bars-count:${days.length}">
                 <div class="votd-bars__area">
                   <div class="votd-bars__grid" aria-hidden="true">${grid}</div>
-                  <div class="votd-bars__avg" style="bottom:${pct(average).toFixed(2)}%">
-                    <span>Average ${formatNumber(Math.round(average))}</span>
-                  </div>
+                  <div class="votd-bars__avg" style="bottom:${pct(average).toFixed(2)}%"></div>
                   <div class="votd-bars__cols">${cols}</div>
                 </div>
                 <div class="votd-bars__xrow">${labels}</div>
+                <div class="votd-bars__months">${months.join('')}</div>
               </div>
             </div>
           </div>`
     }`;
+
+  // Open on the latest dates; the reader scrolls left for older ones.
+  const scroller = container.querySelector<HTMLElement>('.votd-bars__scroll');
+  if (scroller) scroller.scrollLeft = scroller.scrollWidth;
 
   const tip = container.querySelector<HTMLElement>('[data-bars-tip]');
   container.querySelectorAll<HTMLElement>('[data-bar-index]').forEach((col) => {
@@ -1485,7 +1241,8 @@ function applyDataset(records: VotdRecord[]) {
   }
 
   renderAwards(records);
-  renderGrowthChart();
+  renderBars('votd-growth-bars', viewPoints(state.records), 'views');
+  renderBars('votd-reaction-bars', reactionPoints(state.records), 'reactions');
 
   const archiveCount = document.getElementById('votd-archive-count');
   if (archiveCount) archiveCount.textContent = `${records.length} Honorees Preserved`;
@@ -1735,7 +1492,6 @@ async function boot() {
     updateSearchClear();
     updateMonthUi();
     render();
-    renderGrowthChart();
 
     document.documentElement.dataset.votdReady = 'true';
   } catch (error) {

@@ -43,7 +43,7 @@ export const engagementMetrics: EngagementMetric[] = [
   },
   {
     key: 'favorites',
-    label: 'Most Favorites',
+    label: 'Most Favorites Gained',
     icon: 'star',
     caption: 'Favorites gained while the viz was Viz of the Day.',
     signed: true,
@@ -51,7 +51,7 @@ export const engagementMetrics: EngagementMetric[] = [
   },
   {
     key: 'love',
-    label: 'Most Loved',
+    label: 'Most Love Reactions Gained',
     icon: 'heart',
     caption: 'Love reactions gained while the viz was Viz of the Day.',
     signed: true,
@@ -59,7 +59,7 @@ export const engagementMetrics: EngagementMetric[] = [
   },
   {
     key: 'insightful',
-    label: 'Most Insightful',
+    label: 'Most Insightful Reactions Gained',
     icon: 'lightbulb',
     caption: 'Insightful reactions gained while the viz was Viz of the Day.',
     signed: true,
@@ -67,7 +67,7 @@ export const engagementMetrics: EngagementMetric[] = [
   },
   {
     key: 'nominate',
-    label: 'Most Nominated',
+    label: 'Most Nominations Gained',
     icon: 'hand',
     caption: 'Nominate reactions gained while the viz was Viz of the Day.',
     signed: true,
