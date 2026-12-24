@@ -1,0 +1,15 @@
+---
+// Umami analytics. Production builds only, so dev traffic never pollutes the stats.
+const isProduction = import.meta.env.PROD;
+---
+
+{
+  isProduction && (
+    <script
+      is:inline
+      defer
+      src="https://umami-wren-50.pikapod.net/script.js"
+      data-website-id="d2bcd3fa-5b42-44de-922b-778b7230b772"
+    />
+  )
+}
