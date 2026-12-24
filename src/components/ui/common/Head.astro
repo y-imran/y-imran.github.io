@@ -1,6 +1,7 @@
 ---
 import { Font } from 'astro:assets';
 import SEO from '@components/ui/common/SEO.astro';
+import UmamiAnalytics from '@components/ui/common/UmamiAnalytics.astro';
 
 interface Props {
   title: string;
@@ -39,3 +40,5 @@ const { title, description, image, type = 'website', publishedTime } = Astro.pro
 <script
   nomodule
   src="https://unpkg.com/ionicons@5.5.2/dist/ionicons/ionicons.js"></script>
+
+<UmamiAnalytics />
