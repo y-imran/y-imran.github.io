@@ -261,7 +261,15 @@ function normaliseRecord(value: unknown): VotdRecord | null {
   const nominateGrowth =
     asNumber(raw.nominateGrowth) ?? difference(initialNominate, lastNominate);
   const sadGrowth = asNumber(raw.sadGrowth) ?? difference(initialSad, lastSad);
-  const reactionGrowths = [loveGrowth, insightfulGrowth, nominateGrowth, sadGrowth];
+  const favoriteGrowth =
+    asNumber(raw.favoriteGrowth) ?? difference(initialFavorites, lastFavorites);
+  const reactionGrowths = [
+    favoriteGrowth,
+    loveGrowth,
+    insightfulGrowth,
+    nominateGrowth,
+    sadGrowth,
+  ];
 
   const authorProfile = asString(raw.authorProfile ?? raw.author_profile);
   // Explicit camelCase slug first, then the live n8n workbook column, then a
@@ -294,17 +302,16 @@ function normaliseRecord(value: unknown): VotdRecord | null {
     initialSad,
     lastSad,
     viewGrowth: asNumber(raw.viewGrowth) ?? difference(initialViews, lastViews),
-    favoriteGrowth:
-      asNumber(raw.favoriteGrowth) ?? difference(initialFavorites, lastFavorites),
+    favoriteGrowth,
     loveGrowth,
     insightfulGrowth,
     nominateGrowth,
     sadGrowth,
-    totalReactionGrowth:
-      asNumber(raw.totalReactionGrowth) ??
-      (reactionGrowths.every((growth) => growth !== null)
-        ? reactionGrowths.reduce<number>((total, growth) => total + (growth ?? 0), 0)
-        : null),
+    // Favourites count as a reaction, so a precomputed feed total is only a
+    // fallback for rows missing one of the component counts.
+    totalReactionGrowth: reactionGrowths.every((growth) => growth !== null)
+      ? reactionGrowths.reduce<number>((total, growth) => total + (growth ?? 0), 0)
+      : (asNumber(raw.totalReactionGrowth) ?? null),
   };
 }
 
@@ -1027,19 +1034,21 @@ function viewPoints(records: VotdRecord[]): BarPoint[] {
 }
 
 function reactionPoints(records: VotdRecord[]): BarPoint[] {
-  return groupPoints(records, (record) =>
-    record.totalReactionGrowth === null
+  return groupPoints(records, (record) => {
+    const growth = reactionGrowthSum(record);
+    return growth === null
       ? null
       : {
-          value: record.totalReactionGrowth,
+          value: growth,
           rows: [
+            { label: 'Favorites', value: formatSigned(record.favoriteGrowth) },
             { label: 'Love', value: formatSigned(record.loveGrowth) },
             { label: 'Insightful', value: formatSigned(record.insightfulGrowth) },
             { label: 'Nominate', value: formatSigned(record.nominateGrowth) },
             { label: 'Sad', value: formatSigned(record.sadGrowth) },
           ],
-        },
-  );
+        };
+  });
 }
 
 /** The floating card shown on hover/focus over a bar. */

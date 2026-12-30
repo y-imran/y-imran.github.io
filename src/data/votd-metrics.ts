@@ -27,11 +27,11 @@ export interface EngagementMetric {
 export const engagementMetrics: EngagementMetric[] = [
   {
     key: 'views',
-    label: 'Most Viewed',
+    label: 'Most Views Gained',
     icon: 'eye',
-    caption: 'Views counted while the viz was Viz of the Day.',
-    signed: false,
-    value: (record) => record.lastViews,
+    caption: 'Views gained while the viz was Viz of the Day.',
+    signed: true,
+    value: (record) => record.viewGrowth,
   },
   {
     key: 'viewGrowth',
