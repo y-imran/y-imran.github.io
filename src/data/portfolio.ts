@@ -9,7 +9,8 @@ import launchExplorer from '@assets/portfolio/launch_explorer.png'
 import parkinsonsDisease from '@assets/portfolio/parkinsons_disease.png'
 import bloomYear from '@assets/portfolio/bloom_year.png';
 import moreCowbell from '@assets/portfolio/more_cowbell.png';
-import himalayanascent from '@assets/portfolio/himalayan_ascent.png'
+import himalayanascent from '@assets/portfolio/himalayan_ascent.png';
+import vizoftheday from '@assets/portfolio/viz_of_the_day.png'
 
 export enum PortfolioCategory {
   TABLEAU = 'Tableau',
@@ -29,6 +30,12 @@ const portfolios: Portfolio[] = [
     title: "Makeover Monday W25 2026: UFO sightings #VOTD",
     category: PortfolioCategory.TABLEAU,
     url: 'https://public.tableau.com/app/profile/yusra.imran/viz/UFOSightingPatterns/Dashboard'
+  },
+  {
+    image: vizoftheday,
+    title: "VOTD dashboard: Viz Of The Day (VOTD) lifecycle",
+    category: PortfolioCategory.TABLEAU,
+    url: 'https://public.tableau.com/app/profile/yusra.imran/viz/VOTDLifecycle/Dashboard'
   },
   {
     image: launchExplorer,
