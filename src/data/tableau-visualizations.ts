@@ -22,7 +22,8 @@ import yearlyEvents from '@assets/portfolio/yearly_events.png';
 import bloomYear from '@assets/portfolio/bloom_year.png';
 import globalPopulation from '@assets/portfolio/global_population.png';
 import moreCowbell from '@assets/portfolio/more_cowbell.png';
-import himalayanascent from '@assets/portfolio/himalayan_ascent.png'
+import himalayanascent from '@assets/portfolio/himalayan_ascent.png';
+import vizoftheday from '@assets/portfolio/viz_of_the_day.png'
 
 export interface TableauVisualization {
   id: string;
@@ -34,6 +35,14 @@ export interface TableauVisualization {
 }
 
 export const tableauVisualizations: TableauVisualization[] = [
+  {
+    id: 'viz-of-the-day',
+    publishedDate: '2026-12-30',
+    title: "Viz Of The Day (VOTD) Lifecycle",
+    tableauUrl: 'https://public.tableau.com/app/profile/yusra.imran/viz/VOTDLifecycle/Dashboard',
+    thumbnail: vizoftheday,
+  },
+
   {
     id: 'himalayan-ascent',
     publishedDate: '2026-12-05',
